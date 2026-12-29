@@ -6,7 +6,9 @@ import { signToken } from "../../src/modules/auth/tokens.js";
 import type { User, UsersRepository } from "../../src/modules/auth/users.repository.js";
 
 /** Accounts in a map instead of a database. */
-class FakeUsers implements Pick<UsersRepository, "findByEmail" | "findById" | "create"> {
+class FakeUsers
+  implements Pick<UsersRepository, "findByEmail" | "findById" | "create" | "changePassword">
+{
   readonly rows = new Map<string, User>();
 
   async findByEmail(email: string) {
@@ -22,6 +24,14 @@ class FakeUsers implements Pick<UsersRepository, "findByEmail" | "findById" | "c
     const user: User = { ...input, id: `user-${this.rows.size + 1}`, image: "" };
     this.rows.set(user.id, user);
     return user;
+  }
+
+  /** As in the database: only while the old password is still the same. */
+  async changePassword(user: User, passwordHash: string) {
+    const current = this.rows.get(user.id);
+    if (current?.passwordHash !== user.passwordHash) return false;
+    this.rows.set(user.id, { ...current, passwordHash });
+    return true;
   }
 }
 
@@ -103,5 +113,26 @@ describe("AuthService", () => {
     const session = await auth.sessionOf(token);
     if (session) await auth.logout(session);
     expect(await auth.sessionOf(token)).toBeUndefined();
+  });
+
+  it("replaces a forgotten password with a random one", async () => {
+    await auth.register(account);
+    const first = await auth.resetPassword(account.email);
+    const second = await auth.resetPassword(account.email);
+    expect(second).not.toBe(first);
+    expect(second.length).toBeGreaterThanOrEqual(16);
+    await expect(auth.login(account.email, account.password)).rejects.toMatchObject({
+      status: 401,
+    });
+    await expect(auth.login(account.email, first)).rejects.toMatchObject({ status: 401 });
+    expect(await auth.login(account.email, second)).toBeTruthy();
+  });
+
+  it("does not hand out a password that was not stored", async () => {
+    await expect(auth.resetPassword(account.email)).rejects.toMatchObject({ status: 404 });
+    await auth.register(account);
+    // Someone changes it between the reading and the writing.
+    users.changePassword = async () => false;
+    await expect(auth.resetPassword(account.email)).rejects.toMatchObject({ status: 409 });
   });
 });
