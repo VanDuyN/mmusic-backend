@@ -1,3 +1,5 @@
+import type { Express } from "express";
+import request from "supertest";
 import { createApp } from "../src/app.js";
 import { type Config, loadConfig } from "../src/config.js";
 import { openDatabase } from "../src/db/database.js";
@@ -7,4 +9,15 @@ export function createTestApp(overrides: Partial<Config> = {}) {
   const config: Config = { ...loadConfig({ NODE_ENV: "test" }), ...overrides };
   const db = openDatabase(":memory:");
   return { app: createApp({ config, db }), config, db };
+}
+
+export async function signUp(
+  app: Express,
+  account = { name: "Linh", email: "linh@example.com", password: "a long password" },
+) {
+  await request(app).post("/register").send(account).expect(201);
+  const { email, password } = account;
+  const res = await request(app).post("/login").send({ email, password }).expect(200);
+  const token: string = res.body.token;
+  return { token, email, auth: { Authorization: `Bearer ${token}` } };
 }

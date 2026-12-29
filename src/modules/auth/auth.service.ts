@@ -1,0 +1,29 @@
+import type { Config } from "../../config.js";
+import { HttpError } from "../../lib/http-error.js";
+import { hashPassword, verifyPassword } from "./passwords.js";
+import { signToken } from "./tokens.js";
+import type { UsersRepository } from "./users.repository.js";
+
+export class AuthService {
+  // Checked when the email is unknown, so both failures take the same time and
+  // response times do not reveal which emails have an account.
+  private readonly decoyHash = hashPassword("no account uses this password");
+
+  constructor(
+    private readonly users: UsersRepository,
+    private readonly config: Config,
+  ) {}
+
+  async register(input: { name: string; email: string; password: string }): Promise<void> {
+    const passwordHash = await hashPassword(input.password);
+    const user = this.users.create({ name: input.name, email: input.email, passwordHash });
+    if (!user) throw new HttpError(409, "This email is already registered");
+  }
+
+  async login(email: string, password: string): Promise<string> {
+    const user = this.users.findByEmail(email);
+    const matches = await verifyPassword(password, user?.passwordHash ?? (await this.decoyHash));
+    if (!user || !matches) throw new HttpError(401, "Incorrect email or password");
+    return signToken({ userId: user.id, email: user.email }, this.config);
+  }
+}
