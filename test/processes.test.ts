@@ -121,6 +121,37 @@ describe("the programs", () => {
     expect((await run("src/db/backup-cli.ts")).code).toBe(2);
   });
 
+  it("gives an account a new password and ends its sessions", async () => {
+    const reset = "src/reset-password-cli.ts";
+    const email = "an@example.com";
+    expect(await run(reset, [email])).toMatchObject({
+      code: 1,
+      output: expect.stringContaining("no database"),
+    });
+
+    const { url } = await startServer();
+    const post = (path: string, body: object, token = "") =>
+      fetch(`${url}/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+    const old = { email, password: "the-old-password" };
+    expect((await post("register", { name: "An", ...old })).ok).toBe(true);
+    const { token } = (await (await post("login", old)).json()) as { token: string };
+    expect((await post("getDataUser", { email }, token)).status).toBe(200);
+
+    const { code, output } = await run(reset, ["An@Example.com"]);
+    expect(code).toBe(0);
+    const password = /New password of an@example\.com: (\S+)/.exec(output)?.[1];
+    expect((await post("getDataUser", { email }, token)).status).toBe(401);
+    expect((await post("login", old)).ok).toBe(false);
+    expect((await post("login", { email, password })).ok).toBe(true);
+
+    expect((await run(reset, ["binh@example.com"])).code).toBe(1);
+    expect((await run(reset, ["not an email"])).code).toBe(2);
+  });
+
   it("imports a catalogue, and says what is wrong with a bad one", async () => {
     const file = join(folder, "catalogue.json");
     writeFileSync(file, JSON.stringify({ artists: [{ id: "a1", name: "An" }] }));

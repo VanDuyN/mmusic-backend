@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { Config } from "../../config.js";
 import { HttpError } from "../../lib/http-error.js";
 import { hashPassword, verifyPassword } from "./passwords.js";
@@ -78,6 +79,20 @@ export class AuthService {
     if (!(await verifyPassword(current, user.passwordHash))) throw wrong;
     const changed = await this.users.changePassword(user, await hashPassword(next), session.id);
     if (!changed) throw wrong;
+  }
+
+  /**
+   * For the operator, when someone has forgotten theirs: replaces it with a
+   * random one, which is returned, and signs every device out.
+   */
+  async resetPassword(email: string): Promise<string> {
+    const user = await this.users.findByEmail(email);
+    if (!user) throw new HttpError(404, "No account has this email");
+    const password = randomBytes(12).toString("base64url");
+    if (!(await this.users.changePassword(user, await hashPassword(password)))) {
+      throw new HttpError(409, "The account changed in the meantime, try again");
+    }
+    return password;
   }
 
   /** For good, with the favourites, playlists and sessions of the account. */

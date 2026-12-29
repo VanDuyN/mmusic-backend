@@ -110,6 +110,19 @@ The server speaks plain HTTP. In production, put it behind a proxy that adds
 HTTPS (a release build of the app refuses anything else) and set
 `TRUST_PROXY_HOPS`.
 
+## A forgotten password
+
+The server sends no email, so nobody can reset a password on their own. The
+person who runs the server can, also while it is running:
+
+```sh
+npm run password:reset -- user@example.com
+docker exec <container> node dist/reset-password-cli.js user@example.com
+```
+
+It prints a random password to pass on, and signs the account out everywhere.
+Make sure that whoever asks really owns the account: the server cannot tell.
+
 ## Backup
 
 Everything the server stores is in one SQLite file. This copies it into a new

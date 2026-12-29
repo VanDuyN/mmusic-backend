@@ -13,6 +13,7 @@
   the password.
 - `/moveSongInPlaylist` changes the order of a playlist.
 - `/countPlay` counts that a song was listened to, and albums come with `plays`.
+- `npm run password:reset` gives an account a new random password.
 - `npm run database:backup` copies the database while the server is running.
 
 ### Fixed
