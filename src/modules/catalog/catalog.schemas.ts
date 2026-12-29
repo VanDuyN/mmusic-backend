@@ -5,6 +5,18 @@ const id = z.string().trim().min(1).max(100);
 export const idBodySchema = z.object({ id });
 export const idsBodySchema = z.object({ ids: z.array(id).max(500) });
 
+export const songsQuerySchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .optional()
+    .describe("Part of a song's or artist's name; case and accents do not count"),
+  limit: z.coerce.number().int().min(1).max(500).optional().describe("All songs when left out"),
+  offset: z.coerce.number().int().min(0).optional().describe("How many songs to skip"),
+});
+
 // The field names, misspellings included, are the ones the app parses.
 
 const image = z.string().describe("Path on this server, or empty");
@@ -32,3 +44,6 @@ export const artistResponse = answer(artist);
 export const artistsResponse = answer(z.array(artist));
 export const albumsResponse = answer(z.array(album));
 export const songsResponse = answer(z.array(song));
+export const songsPageResponse = songsResponse.extend({
+  total: z.number().int().describe("How many songs there are on all pages"),
+});

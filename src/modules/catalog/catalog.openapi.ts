@@ -5,6 +5,8 @@ import {
   artistsResponse,
   idBodySchema,
   idsBodySchema,
+  songsPageResponse,
+  songsQuerySchema,
   songsResponse,
 } from "./catalog.schemas.js";
 
@@ -26,7 +28,14 @@ export const catalogOperations: Operation[] = [
     response: artistsResponse,
   },
   { method: "get", path: "/getAllAlbum", tag, summary: "All albums", response: albumsResponse },
-  { method: "get", path: "/getAllSong", tag, summary: "All songs", response: songsResponse },
+  {
+    method: "get",
+    path: "/getAllSong",
+    tag,
+    summary: "All songs, or a page of them, or those that match a text",
+    query: songsQuerySchema,
+    response: songsPageResponse,
+  },
   {
     method: "post",
     path: "/getArtistById",

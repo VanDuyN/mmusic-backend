@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Kysely, SqliteDialect } from "kysely";
 import { Migrator } from "kysely/migration";
+import { foldText } from "../lib/fold-text.js";
 import { migrations } from "./migrations.js";
 import { nodeSqlite } from "./node-sqlite.js";
 import type { Schema } from "./schema.js";
@@ -14,6 +15,8 @@ export async function openDatabase(path: string): Promise<Database> {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const sqlite = new DatabaseSync(path);
   sqlite.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+  // SQLite only knows the case of ASCII letters.
+  sqlite.function("fold_text", { deterministic: true }, (text) => foldText(String(text)));
   const db = new Kysely<Schema>({ dialect: new SqliteDialect({ database: nodeSqlite(sqlite) }) });
   try {
     await migrate(db);

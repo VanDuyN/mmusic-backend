@@ -1,5 +1,12 @@
 import { HttpError } from "../../lib/http-error.js";
-import type { Album, Artist, CatalogRepository, Category, Song } from "./catalog.repository.js";
+import type {
+  Album,
+  Artist,
+  CatalogRepository,
+  Category,
+  Song,
+  SongFilter,
+} from "./catalog.repository.js";
 
 export class CatalogService {
   constructor(private readonly catalog: CatalogRepository) {}
@@ -16,8 +23,11 @@ export class CatalogService {
     return this.catalog.albums();
   }
 
-  songs(): Promise<Song[]> {
-    return this.catalog.songs();
+  /** One page of the songs, and how many there are on all pages. */
+  async songs(filter: SongFilter): Promise<{ songs: Song[]; total: number }> {
+    const songs = await this.catalog.songs(filter);
+    const isAll = filter.limit === undefined && !filter.offset;
+    return { songs, total: isAll ? songs.length : await this.catalog.countSongs(filter.q) };
   }
 
   async artist(id: string): Promise<Artist> {

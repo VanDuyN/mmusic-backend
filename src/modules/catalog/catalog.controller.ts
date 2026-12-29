@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import type { Album, Artist, Song } from "./catalog.repository.js";
-import { idBodySchema, idsBodySchema } from "./catalog.schemas.js";
+import { idBodySchema, idsBodySchema, songsQuerySchema } from "./catalog.schemas.js";
 import type { CatalogService } from "./catalog.service.js";
 
 export function catalogController(catalog: CatalogService) {
@@ -14,8 +14,9 @@ export function catalogController(catalog: CatalogService) {
     albums: async (_req, res) => {
       res.json({ status: true, success: (await catalog.albums()).map(albumJson) });
     },
-    songs: async (_req, res) => {
-      res.json({ status: true, success: (await catalog.songs()).map(songJson) });
+    songs: async (req, res) => {
+      const { songs, total } = await catalog.songs(songsQuerySchema.parse(req.query));
+      res.json({ status: true, success: songs.map(songJson), total });
     },
 
     artist: async (req, res) => {
