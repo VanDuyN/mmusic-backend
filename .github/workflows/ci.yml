@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag mmusic-backend .
+      - name: Start it and ask for the songs
+        run: |
+          docker run --detach --name api --publish 3000:3000 \
+            --env JWT_SECRET="$(openssl rand -hex 32)" --env SEED_ON_START=true \
+            mmusic-backend
+          curl --silent --fail --retry 20 --retry-delay 1 --retry-all-errors \
+            http://localhost:3000/health
+          curl --silent --fail http://localhost:3000/getAllSong \
+            | jq --exit-status '.success | length > 0'
+          curl --silent --fail --output /dev/null http://localhost:3000/audio/song-01.mp3
+          docker stop api
+          test "$(docker inspect --format '{{.State.ExitCode}}' api)" = 0
+      - name: Show the log of the server
+        if: failure()
+        run: docker logs api
