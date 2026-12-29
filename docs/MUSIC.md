@@ -4,9 +4,10 @@ The demo catalogue is made up and its audio is synthesised. To serve real music:
 
 1. Put the files in the media folder: `public/`, or the folder `MEDIA_PATH`
    names. Subfolders are free to choose; the demo uses `audio/` and `images/`.
-   Everything in that folder is public, and git tracks `public/`, so use
-   `MEDIA_PATH` for music that must not end up in the repository. A file that is
-   not there is looked for in `public/`, so the demo files keep working.
+   Everything in that folder is public, so the server does not start with its
+   database in there. Git tracks `public/`: use `MEDIA_PATH` for music that must
+   not end up in the repository. A file that is not there is looked for in
+   `public/`, so the demo files keep working.
 2. Describe them in a JSON file. Start from
    [examples/catalogue.json](examples/catalogue.json).
 3. Import it:

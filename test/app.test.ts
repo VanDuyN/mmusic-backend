@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.js";
@@ -61,5 +64,28 @@ describe("config", () => {
     expect(() => loadConfig({ JWT_EXPIRES_IN: "soon" })).toThrow(/JWT_EXPIRES_IN|7d/);
     expect(() => loadConfig({ JWT_EXPIRES_IN: "0d" })).toThrow(/JWT_EXPIRES_IN|7d/);
     expect(() => loadConfig({ MEDIA_PATH: "/no/such/folder" })).toThrow(/no such folder/);
+  });
+
+  it("refuses a database that anyone could download", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "mmusic-"));
+    const link = join(folder, "link");
+    mkdirSync(join(folder, "media", "deep"), { recursive: true });
+    symlinkSync(join(folder, "media"), link);
+    const media = join(folder, "media");
+    const load =
+      (DATABASE_PATH: string, MEDIA_PATH = "") =>
+      () =>
+        loadConfig({ DATABASE_PATH, MEDIA_PATH });
+
+    expect(load("public/music.db")).toThrow(/public/);
+    expect(load("public/music.db", media)).toThrow(/public/);
+    expect(load("data/music.db", ".")).toThrow(/public/);
+    expect(load(join(media, "music.db"), media)).toThrow(/public/);
+    expect(load(join(media, "deep", "new", "music.db"), media)).toThrow(/public/);
+    expect(load(join(link, "music.db"), media)).toThrow(/public/);
+    expect(load(join(media, "music.db"), link)).toThrow(/public/);
+
+    expect(load(join(folder, "music.db"), media)).not.toThrow();
+    expect(load(join(folder, "media-2", "music.db"), media)).not.toThrow();
   });
 });

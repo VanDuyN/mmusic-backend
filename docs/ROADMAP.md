@@ -23,6 +23,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 
 | Thiếu gì | Vì sao cần | Trạng thái |
 |---|---|---|
+| Database nằm trong thư mục nhạc | `MEDIA_PATH=data` làm file database tải được từ ngoài | xong, `fix/database-in-media-folder`: server không chịu chạy |
 | Đăng nhập, băm mật khẩu, JWT | Dữ liệu riêng của người dùng | xong, `feat/auth` |
 | Giới hạn đăng ký và đăng nhập sai | Chống dò mật khẩu, tạo tài khoản hàng loạt | xong, `fix/register-rate-limit` |
 | Giới hạn chung cho mọi đường dẫn | Một máy có thể gọi dồn dập | xong, `feat/structured-logging` |
