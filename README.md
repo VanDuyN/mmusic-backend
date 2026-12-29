@@ -1,3 +1,152 @@
 # mmusic-backend
 
-REST API and media server for the MMusic Flutter app. Work in progress.
+[![CI](https://github.com/VanDuyN/mmusic-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/VanDuyN/mmusic-backend/actions/workflows/ci.yml)
+
+The REST API behind [MMusic](https://github.com/VanDuyN/MMusic), a Flutter music
+app. TypeScript, Express 5 and SQLite, with a demo catalogue so that the app has
+something to play a minute after cloning.
+
+## Run it
+
+Node 22.13 or newer. No database server, no compiler, no `.env` needed.
+
+```sh
+npm ci
+npm run dev
+```
+
+- API: `http://localhost:3000`
+- Interactive reference: `http://localhost:3000/docs`
+
+The first start creates `data/mmusic.db`, fills it with the demo catalogue and
+adds a demo account: see `DEMO_EMAIL` and `DEMO_PASSWORD` in
+[.env.example](.env.example).
+
+Then start the app. In its folder:
+
+```sh
+flutter run
+```
+
+An Android emulator reaches the backend at `10.0.2.2:3000`, which is the app's
+default. For a phone, the app's README explains how to set the address.
+
+## What it does
+
+- **Accounts**: sign up, sign in, rename, change password, sign out. Passwords
+  are hashed. A token stops working at sign-out, and a password change signs
+  the other devices out.
+- **Catalogue**: artists, categories, albums and songs with lyrics; the songs of
+  an artist, of a category, or of a list of ids.
+- **Favourites and playlists**: for the signed-in user only.
+- **Media**: images and audio as static files, with range requests, so a player
+  can seek.
+- **Your own music**: [import it from a JSON file](docs/MUSIC.md).
+- **Limits**: failed sign-ins, sign-ups and requests per address.
+- **Operations**: `/health`, one JSON log line per request with an id the client
+  also gets, graceful shutdown, versioned migrations.
+
+The demo songs are synthesised by `scripts/generate-media.ts` and the artists do
+not exist, so nothing here belongs to anyone else.
+
+## API
+
+Every path, request and response is described at `/docs` (as data:
+`/openapi.json`). The description is generated from the schemas that validate
+the requests, so it does not drift from the code.
+
+| Group | Paths |
+|---|---|
+| Account | `/register` `/login` `/logout` `/getDataUser` `/updateName` `/changePassword` |
+| Catalogue | `/getAllArist` `/getAllSong` `/getAllCategory` `/getAllAlbum` `/getArtistById` `/getSongByIdArtist` `/getSongByIdCategory` `/getSongByIds` |
+| Favourites | `/checkFavourite` `/addFavourite` `/deleteFavourite` `/getAllFavourite` |
+| Playlists | `/getAllPlaylist` `/createPlaylist` `/renamePlaylist` `/addSongToPlaylist` `/removeSongFromPlaylist` `/deletePlaylist` |
+
+The app existed before this backend, so the paths keep its names, misspellings
+included (`/getAllArist`, `lirics`). The four `/getAll…` paths of the catalogue
+are `GET`; everything else in the table is `POST` with a JSON body.
+
+```sh
+curl http://localhost:3000/getAllSong
+
+curl -X POST http://localhost:3000/getAllFavourite \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"email":"demo@mmusic.test"}'
+```
+
+A failure has the real HTTP status and one shape:
+`{ "status": false, "success": "what went wrong" }`.
+
+## Configuration
+
+Environment variables, or a `.env` file; [.env.example](.env.example) explains
+each one. They are checked at start, and a wrong value stops the server with a
+message. With `NODE_ENV=production`, `JWT_SECRET` (32 characters or more) is
+required, and the demo account is never created.
+
+## Docker
+
+```sh
+docker build -t mmusic-backend .
+export JWT_SECRET=$(openssl rand -hex 32)   # keep it: a new one signs everyone out
+docker run -p 3000:3000 -v mmusic-data:/data \
+  -e JWT_SECRET -e SEED_ON_START=true mmusic-backend
+```
+
+The server speaks plain HTTP. In production, put it behind a proxy that adds
+HTTPS (a release build of the app refuses anything else) and set
+`TRUST_PROXY_HOPS`. To back up, stop the server and copy the data folder.
+
+## Code
+
+```
+src/
+  modules/      auth, catalog, favourites, playlists; each with its
+                routes, controller, service, repository and schemas
+  db/           schema and migrations
+  middleware/   errors, request log, limits
+  seed/         demo catalogue and import
+  app.ts        puts it together
+test/           over HTTP, plus services and repositories on their own
+```
+
+Requests go route → controller → service → repository. The rules, the options
+that were compared and the steps for a new feature are in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); a test fails when an import breaks
+the rules.
+
+| Command | Does |
+|---|---|
+| `npm run dev` | Server that restarts on changes |
+| `npm test` | All tests |
+| `npm run lint`, `npm run typecheck` | Biome, TypeScript |
+| `npm run build`, `npm start` | Compile and run without development tools |
+| `npm run seed` | Write the demo catalogue again |
+| `npm run catalogue:import -- file.json` | Load your own |
+
+CI runs lint, types, tests and build, then builds the Docker image and starts it.
+
+## Not implemented
+
+- Email verification and password reset. Both need a mail service; anyone can
+  sign up with an address that is not theirs.
+- Paging and search on the server. The app loads the song list once and
+  searches it on the phone, which suits hundreds of songs, not hundreds of
+  thousands.
+- An admin interface. The catalogue changes through the import command.
+- More than one server process on the same database: the request limits are
+  counted in memory.
+
+The full list, with reasons, is in [docs/ROADMAP.md](docs/ROADMAP.md)
+(Vietnamese).
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| `EADDRINUSE` | Port 3000 is taken: `PORT=3001 npm run dev`, and give the app the same address |
+| Everyone is signed out after a restart | Set `JWT_SECRET`; without it every start makes a new one |
+| The app finds no server from a phone | Same Wi-Fi, the computer's address instead of `localhost`, and port 3000 open in its firewall |
+| The song list is empty | `npm run seed`. In production nothing is loaded unless `SEED_ON_START=true` |
+| `429` while testing | Raise `API_LIMIT`, `LOGIN_FAILURE_LIMIT` or `REGISTER_LIMIT` in `.env` |
+| Start again from nothing | Stop the server and delete the `data` folder |

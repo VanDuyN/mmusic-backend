@@ -1,0 +1,21 @@
+# Changelog
+
+## 1.0.0 (2026-12-30)
+
+The first version, written for the MMusic app.
+
+### Added
+
+- Accounts with hashed passwords, signed tokens that can be revoked, rename and
+  password change, and limits on sign-ups and failed sign-ins.
+- Catalogue, favourites and playlists.
+- Demo catalogue with generated images and synthesised audio.
+- `catalogue:import`, to load your own music from a JSON file.
+- API reference generated from the request schemas, at `/docs`.
+- Structured logs with request ids, `/health`, graceful shutdown, Dockerfile, CI.
+
+### Structure
+
+- Modules layered as route, controller, service and repository, checked by a
+  test.
+- Kysely on Node's own SQLite, with versioned migrations.
