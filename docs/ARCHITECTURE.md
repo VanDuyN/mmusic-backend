@@ -72,12 +72,15 @@ is a release candidate in Node 24, which is the known risk of this choice.
 | HTTP | Express 5 |
 | Validation | zod, at the edge only |
 | Queries and migrations | Kysely |
-| API reference | generated from the zod schemas, served at `/docs` |
+| API reference | OpenAPI 3.1 written from the zod schemas, served at `/openapi.json` and, with swagger-ui-express, at `/docs` |
 | Logs | pino, one JSON line per request with a request id |
 | Security headers, CORS, limits | helmet, cors, express-rate-limit |
 | Passwords and tokens | scrypt from `node:crypto`, jsonwebtoken |
 | Tests | vitest, supertest, a database in memory |
 | Lint and format | Biome |
+
+zod writes JSON Schema itself, and OpenAPI 3.1 takes JSON Schema as it is, so
+`lib/openapi.ts` does without a generator such as `zod-to-openapi`.
 
 Parts of this are still being introduced; ROADMAP.md says which are done.
 
@@ -89,4 +92,6 @@ Parts of this are still being introduced; ROADMAP.md says which are done.
 3. Service with the rules, and unit tests for its failure cases.
 4. Schemas for the request and the response.
 5. Controller and route; register the module in `app.ts`.
+   Describe each route in `<module>.openapi.ts`; a test fails when one is missing
+   or answers with something other than what it describes.
 6. An HTTP test for success, bad input and missing permission.

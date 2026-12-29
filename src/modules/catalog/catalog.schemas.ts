@@ -4,3 +4,31 @@ const id = z.string().trim().min(1).max(100);
 
 export const idBodySchema = z.object({ id });
 export const idsBodySchema = z.object({ ids: z.array(id).max(500) });
+
+// The field names, misspellings included, are the ones the app parses.
+
+const image = z.string().describe("Path on this server, or empty");
+
+const artist = z.object({ _id: z.string(), name: z.string(), title: z.string(), image });
+
+const album = artist.extend({
+  song: z.array(z.string()).describe("Ids of the songs, in album order"),
+  idAtrist: z.string(),
+});
+
+const song = z.object({
+  _id: z.string(),
+  name: z.string(),
+  idAtrist: z.array(z.string()),
+  idCastegory: z.array(z.string()),
+  song: z.string().describe("Path of the audio file on this server"),
+  image,
+  lirics: z.string(),
+});
+
+const answer = <T extends z.ZodType>(success: T) => z.object({ status: z.literal(true), success });
+
+export const artistResponse = answer(artist);
+export const artistsResponse = answer(z.array(artist));
+export const albumsResponse = answer(z.array(album));
+export const songsResponse = answer(z.array(song));
