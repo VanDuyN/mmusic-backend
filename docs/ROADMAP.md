@@ -36,6 +36,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 |---|---|---|
 | Kiểm thử HTTP cho 15 đường dẫn | Hợp đồng với app | xong, theo từng nhánh tính năng |
 | Kiểm thử riêng cho service, repository | Lỗi chỉ đúng tầng | xong, `test/services-and-repositories` |
+| Đo độ phủ, chạy thử cả chương trình (máy chủ, sao lưu, nhập danh mục) | Khởi động, tắt, cổng bị chiếm chưa có test nào | xong, `test/coverage` |
 
 ## Hiệu năng
 

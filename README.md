@@ -144,6 +144,7 @@ the rules.
 |---|---|
 | `npm run dev` | Server that restarts on changes |
 | `npm test` | All tests |
+| `npm run test:coverage` | All tests, and which lines they run. Fails under the limits in `vitest.config.ts` |
 | `npm run lint`, `npm run typecheck` | Biome, TypeScript |
 | `npm run build`, `npm start` | Compile and run without development tools |
 | `npm run seed` | Write the demo catalogue again |
