@@ -54,10 +54,10 @@ export class UsersRepository {
   }
 
   /**
-   * Replaces the password of `user` and ends all their sessions but one.
+   * Replaces the password of `user` and ends all their sessions but `keepSessionId`.
    * Returns false when another request changed the password first.
    */
-  changePassword(user: User, passwordHash: string, keepSessionId: string): Promise<boolean> {
+  changePassword(user: User, passwordHash: string, keepSessionId?: string): Promise<boolean> {
     return this.db.transaction().execute(async (trx) => {
       const changed = await trx
         .updateTable("users")
@@ -67,11 +67,8 @@ export class UsersRepository {
         .returning("id")
         .executeTakeFirst();
       if (!changed) return false;
-      await trx
-        .deleteFrom("sessions")
-        .where("user_id", "=", user.id)
-        .where("id", "!=", keepSessionId)
-        .execute();
+      const sessions = trx.deleteFrom("sessions").where("user_id", "=", user.id);
+      await (keepSessionId ? sessions.where("id", "!=", keepSessionId) : sessions).execute();
       return true;
     });
   }
