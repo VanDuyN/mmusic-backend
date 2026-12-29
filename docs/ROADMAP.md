@@ -36,6 +36,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 
 | Thiếu gì | Vì sao cần | Trạng thái |
 |---|---|---|
+| Dữ liệu lạ gửi lên | Một kiểu dữ liệu không lường trước có thể thành lỗi 500 | xong, `test/odd-requests`: mọi endpoint POST và query của `getAllSong` với 17 giá trị lạ, trả đúng dạng trong tài liệu API |
 | Kiểm thử HTTP cho 15 đường dẫn | Hợp đồng với app | xong, theo từng nhánh tính năng |
 | Kiểm thử riêng cho service, repository | Lỗi chỉ đúng tầng | xong, `test/services-and-repositories` |
 | Đo độ phủ, chạy thử cả chương trình (máy chủ, sao lưu, nhập danh mục) | Khởi động, tắt, cổng bị chiếm chưa có test nào | xong, `test/coverage` |
