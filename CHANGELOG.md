@@ -4,6 +4,8 @@
 
 ### Added
 
+- Answers are compressed: the list of 5,000 songs with lyrics goes from 7 MB to
+  about 1.2 MB.
 - `/getAllSong` takes `limit`, `offset` and `q`, and answers with `total`.
 - `/deleteAccount` removes an account and everything it owns, after asking for
   the password.

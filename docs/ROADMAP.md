@@ -44,6 +44,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 |---|---|---|
 | Phân trang danh sách bài hát | Danh mục lớn không nên trả một lần | xong, `feat/song-search-and-pages` |
 | Chỉ mục theo bài hát cho mục yêu thích, danh sách phát, album | Xoá bài phải đọc hết các bảng này | xong, `fix/database-upgrades-and-locks` |
+| Nén câu trả lời | 5.000 bài kèm lời là 7 MB, nén còn khoảng 1,2 MB | xong, `feat/compressed-answers` |
 | Tìm kiếm phía máy chủ | App đang tìm trên danh sách đã tải hết | xong, `feat/song-search-and-pages` |
 
 ## Trải nghiệm

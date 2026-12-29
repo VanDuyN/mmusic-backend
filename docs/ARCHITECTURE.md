@@ -82,6 +82,7 @@ is a release candidate in Node 24, which is the known risk of this choice.
 | API reference | OpenAPI 3.1 written from the zod schemas, served at `/openapi.json` and, with swagger-ui-express, at `/docs` |
 | Logs | pino, one JSON line per request with a request id |
 | Security headers, CORS, limits | helmet, cors, express-rate-limit |
+| Compressed answers | compression |
 | Passwords and tokens | scrypt from `node:crypto`, jsonwebtoken. A token names a row in `sessions`; deleting the row ends it, so logging out and changing the password take effect at once |
 | Tests | vitest, supertest, a database in memory |
 | Lint and format | Biome |
