@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { z } from "zod";
 
 const envSchema = z.object({
@@ -13,6 +14,10 @@ const envSchema = z.object({
     .regex(/^\d+[smhd]$/, "use a number followed by s, m, h or d, for example 7d")
     .default("7d"),
   AUTH_ATTEMPT_LIMIT: z.coerce.number().int().min(1).default(10),
+  MEDIA_PATH: z.string().min(1).optional(),
+  SEED_ON_START: z.enum(["true", "false"]).optional(),
+  DEMO_EMAIL: z.email().toLowerCase().optional(),
+  DEMO_PASSWORD: z.string().min(8).optional(),
   CORS_ORIGINS: z.string().default(""),
 });
 
@@ -25,6 +30,12 @@ export interface Config {
   jwtExpiresInSeconds: number;
   /** Failed sign-in or sign-up requests allowed per address every 15 minutes. */
   authAttemptLimit: number;
+  /** Folder served at the root URL: images/ and audio/. */
+  mediaPath: string;
+  /** Load the demo catalogue at start when the database has no songs. */
+  seedOnStart: boolean;
+  /** Account created together with the demo catalogue. Never created in production. */
+  demoAccount: { email: string; password: string } | null;
   corsOrigins: string[];
 }
 
@@ -47,6 +58,11 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     throw new Error("JWT_SECRET (at least 32 characters) is required in production");
   }
 
+  const demoAccount =
+    env.NODE_ENV !== "production" && env.DEMO_EMAIL && env.DEMO_PASSWORD
+      ? { email: env.DEMO_EMAIL, password: env.DEMO_PASSWORD }
+      : null;
+
   return {
     env: env.NODE_ENV,
     port: env.PORT,
@@ -55,6 +71,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     jwtSecret: env.JWT_SECRET ?? randomBytes(32).toString("hex"),
     jwtExpiresInSeconds: toSeconds(env.JWT_EXPIRES_IN),
     authAttemptLimit: env.AUTH_ATTEMPT_LIMIT,
+    mediaPath: resolve(env.MEDIA_PATH ?? join(import.meta.dirname, "..", "public")),
+    seedOnStart: env.SEED_ON_START ? env.SEED_ON_START === "true" : env.NODE_ENV === "development",
+    demoAccount,
     corsOrigins: env.CORS_ORIGINS.split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),

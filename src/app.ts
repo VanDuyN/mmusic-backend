@@ -27,6 +27,9 @@ export function createApp({ config, db }: AppDependencies): Express {
     res.json({ status: true });
   });
 
+  // Songs seek with Range requests, which express.static answers.
+  app.use(express.static(config.mediaPath, { index: false, redirect: false, maxAge: "1h" }));
+
   const users = new UsersRepository(db);
   const requireAuth = authenticate(users, config);
 
