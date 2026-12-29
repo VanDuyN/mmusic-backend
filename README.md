@@ -8,10 +8,11 @@ something to play a minute after cloning.
 
 ## Run it
 
-Node 22.13 or newer. No database server, no compiler, no `.env` needed.
+Node 22.16 or newer. No database server and no compiler needed.
 
 ```sh
 npm ci
+cp .env.example .env
 npm run dev
 ```
 
@@ -19,8 +20,9 @@ npm run dev
 - Interactive reference: `http://localhost:3000/docs`
 
 The first start creates `data/mmusic.db`, fills it with the demo catalogue and
-adds a demo account: see `DEMO_EMAIL` and `DEMO_PASSWORD` in
-[.env.example](.env.example).
+adds a demo account: see `DEMO_EMAIL` and `DEMO_PASSWORD` in `.env`. Without a
+`.env` the server runs too, but there is no demo account; create the file and run
+`npm run seed` to add it later.
 
 Then start the app. In its folder:
 
@@ -138,9 +140,6 @@ CI runs lint, types, tests and build, then builds the Docker image and starts it
 
 - Email verification and password reset. Both need a mail service; anyone can
   sign up with an address that is not theirs.
-- Paging and search on the server. The app loads the song list once and
-  searches it on the phone, which suits hundreds of songs, not hundreds of
-  thousands.
 - An admin interface. The catalogue changes through the import command.
 - More than one server process on the same database: the request limits are
   counted in memory.

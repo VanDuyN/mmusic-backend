@@ -5,7 +5,7 @@ import { sql } from "kysely";
 import type { Logger } from "pino";
 import swaggerUi from "swagger-ui-express";
 import { apiDocument } from "./api-document.js";
-import type { Config } from "./config.js";
+import { bundledMediaPath, type Config } from "./config.js";
 import type { Database } from "./db/database.js";
 import { createLogger } from "./lib/logger.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
@@ -58,7 +58,9 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   app.use("/docs", swaggerUi.serve, swaggerUi.setup(apiDocument));
 
   // Songs seek with Range requests, which express.static answers.
-  app.use(express.static(config.mediaPath, { index: false, redirect: false, maxAge: "1h" }));
+  for (const folder of new Set([config.mediaPath, bundledMediaPath])) {
+    app.use(express.static(folder, { index: false, redirect: false, maxAge: "1h" }));
+  }
 
   app.use(apiLimiter(config.apiLimit));
 

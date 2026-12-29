@@ -15,6 +15,8 @@ export interface Operation {
   response: z.ZodType;
   /** What can go wrong, besides 400 with input and 401 and 403 with a token. */
   errors?: Record<number, string>;
+  /** Does not count towards the limit on requests. */
+  unlimited?: true;
 }
 
 /** The one shape of every failure. */
@@ -46,8 +48,9 @@ export function openApiDocument(operations: Operation[], info: { title: string; 
   };
 }
 
-function describe({ path, tag, summary, needsAuth, body, query, ...rest }: Operation) {
-  const errors: Record<number, string> = { ...rest.errors };
+function describe({ path, tag, summary, needsAuth, body, query, unlimited, ...rest }: Operation) {
+  const errors: Record<string, string> = { default: "Any other failure", ...rest.errors };
+  if (!unlimited) errors[429] ??= "Too many requests from this address";
   if (query) errors[400] = "The query is not valid";
   if (body) errors[400] = "The body is not valid";
   if (needsAuth) {

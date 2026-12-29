@@ -48,6 +48,23 @@ describe("seed", () => {
 });
 
 describe("media files", () => {
+  it("keeps serving the avatar of new accounts with another media folder", async () => {
+    const { app } = await createTestApp({ mediaPath: import.meta.dirname });
+    await request(app).get("/images/avatar-default.png").expect(200);
+    await request(app).get("/seed.test.ts").expect(200);
+  });
+
+  it("answers a wrong range as JSON that is not cached", async () => {
+    const { app } = await createTestApp();
+    const res = await request(app)
+      .get("/audio/song-01.mp3")
+      .set("Range", "bytes=999999999-")
+      .expect(416)
+      .expect("Content-Type", /json/);
+    expect(res.body.status).toBe(false);
+    expect(res.headers).not.toHaveProperty("cache-control");
+  });
+
   it("serves covers and the default avatar", async () => {
     const { app } = await createTestApp();
     const res = await request(app).get("/images/avatar-default.png").expect(200);

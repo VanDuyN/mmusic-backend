@@ -17,6 +17,10 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     res.err = error;
     return next(error);
   }
+  // Set for the file when express.static fails half way, as on a wrong range.
+  for (const name of ["Content-Type", "Cache-Control", "ETag", "Last-Modified"]) {
+    res.removeHeader(name);
+  }
   if (error instanceof HttpError) {
     res.status(error.status).json({ status: false, success: error.message });
     return;

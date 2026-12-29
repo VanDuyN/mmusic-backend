@@ -19,7 +19,11 @@ export function requestLog(logger: Logger) {
       res.setHeader("X-Request-Id", id);
       return id;
     },
-    customLogLevel: (_req, res, error) => (error || res.statusCode >= 500 ? "error" : "info"),
+    customLogLevel: (req, res, error) => {
+      if (error || res.statusCode >= 500) return "error";
+      // Asked every few seconds by whatever watches the server.
+      return req.url === "/health" ? "silent" : "info";
+    },
     serializers: {
       req: (req: IncomingMessage & { id: string }) => ({
         id: req.id,
@@ -28,7 +32,5 @@ export function requestLog(logger: Logger) {
       }),
       res: (res: { statusCode: number }) => ({ status: res.statusCode }),
     },
-    // Asked every few seconds by whatever watches the server.
-    autoLogging: { ignore: (req) => req.url === "/health" },
   });
 }

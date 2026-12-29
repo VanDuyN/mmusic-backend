@@ -12,6 +12,7 @@ export const operations: Operation[] = [
   {
     method: "get",
     path: "/health",
+    unlimited: true,
     tag: "Operations",
     summary: "Answers when the server and its database work",
     response: okSchema,

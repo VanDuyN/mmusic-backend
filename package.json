@@ -5,7 +5,7 @@
   "description": "REST API and media server for the MMusic Flutter app.",
   "type": "module",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.16"
   },
   "scripts": {
     "dev": "tsx watch --disable-warning=ExperimentalWarning src/server.ts | pino-pretty",

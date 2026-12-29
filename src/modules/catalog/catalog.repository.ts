@@ -37,6 +37,8 @@ export interface SongFilter {
 /** Case and accents do not count. Compares every row, which is fine for thousands. */
 function matches(q: string) {
   const text = foldText(q);
+  // Every name contains the empty text, which is what accents alone fold to.
+  if (text === "") return sql<boolean>`FALSE`;
   return sql<boolean>`(
     instr(fold_text(songs.name), ${text}) > 0
     OR EXISTS (SELECT 1 FROM song_artists JOIN artists ON artists.id = song_artists.artist_id

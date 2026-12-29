@@ -53,10 +53,13 @@ describe("request log", () => {
     expect(line.err.stack).toContain("catalog.repository");
   });
 
-  it("does not log health checks", async () => {
-    const { app } = await loggedApp();
+  it("logs a health check only when it fails", async () => {
+    const { app, db } = await loggedApp();
     await request(app).get("/health").expect(200);
     expect(lines).toEqual([]);
+    await db.destroy();
+    await request(app).get("/health").expect(500);
+    expect(lines).toHaveLength(1);
   });
 });
 
