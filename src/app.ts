@@ -9,6 +9,8 @@ import { loginLimiter, registerLimiter } from "./middleware/rate-limit.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { AuthService } from "./modules/auth/auth.service.js";
 import { UsersRepository } from "./modules/auth/users.repository.js";
+import { CatalogRepository } from "./modules/catalog/catalog.repository.js";
+import { catalogRoutes } from "./modules/catalog/catalog.routes.js";
 
 export interface AppDependencies {
   config: Config;
@@ -42,6 +44,8 @@ export function createApp({ config, db }: AppDependencies): Express {
       registerLimiter: registerLimiter(config.registerLimit),
     }),
   );
+
+  app.use(catalogRoutes(new CatalogRepository(db)));
 
   app.use(notFound);
   app.use(errorHandler);
