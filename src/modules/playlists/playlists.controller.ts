@@ -3,6 +3,7 @@ import { requireOwnEmail } from "../auth/auth.middleware.js";
 import { emailBodySchema } from "../auth/auth.schemas.js";
 import {
   createPlaylistSchema,
+  movePlaylistSongSchema,
   playlistBodySchema,
   playlistSongSchema,
   renamePlaylistSchema,
@@ -40,6 +41,11 @@ export function playlistsController(playlists: PlaylistsService) {
       const { email, id, songId } = playlistSongSchema.parse(req.body);
       const user = requireOwnEmail(req, email);
       res.json({ status: true, success: await playlists.removeSong(user.id, id, songId) });
+    },
+    moveSong: async (req, res) => {
+      const { email, id, songId, to } = movePlaylistSongSchema.parse(req.body);
+      const user = requireOwnEmail(req, email);
+      res.json({ status: true, success: await playlists.moveSong(user.id, id, songId, to) });
     },
   } satisfies Record<string, RequestHandler>;
 }

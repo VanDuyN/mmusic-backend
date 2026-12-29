@@ -48,6 +48,29 @@ describe("playlists", () => {
     }
   });
 
+  it("moves a song, also when repeated or past the end", async () => {
+    const { post, create } = await setup();
+    const { _id: id } = await create();
+    for (const songId of ["song-01", "song-02", "song-03", "song-04"]) {
+      await post("/addSongToPlaylist", { id, songId }).expect(200);
+    }
+    const move = async (songId: string, to: number) => {
+      const res = await post("/moveSongInPlaylist", { id, songId, to }).expect(200);
+      return res.body.success.songs.map((song: string) => song.slice(-1)).join("");
+    };
+    expect(await move("song-01", 2)).toBe("2314");
+    expect(await move("song-01", 2)).toBe("2314");
+    expect(await move("song-04", 0)).toBe("4231");
+    expect(await move("song-04", 400)).toBe("2314");
+    expect(await move("song-05", 0)).toBe("2314");
+    // A song added afterwards still comes last.
+    const added = await post("/addSongToPlaylist", { id, songId: "song-05" }).expect(200);
+    expect(added.body.success.songs.at(-1)).toBe("song-05");
+    for (const to of [-1, 1.5, "1", undefined]) {
+      await post("/moveSongInPlaylist", { id, songId: "song-01", to }).expect(400);
+    }
+  });
+
   it("deletes a playlist and keeps the songs", async () => {
     const { app, post, create, all } = await setup();
     const { _id: id } = await create();
@@ -89,6 +112,7 @@ describe("playlists", () => {
       await send(path).expect(404);
     }
     await send("/removeSongFromPlaylist", { songId: "song-01" }).expect(404);
+    await send("/moveSongInPlaylist", { songId: "song-01", to: 0 }).expect(404);
     await send("/deletePlaylist").expect(200);
     expect((await send("/getAllPlaylist")).body.success).toEqual([]);
     expect(await all()).toEqual([{ _id: id, name: "Mine", songs: ["song-01"] }]);

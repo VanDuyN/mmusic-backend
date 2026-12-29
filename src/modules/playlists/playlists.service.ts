@@ -1,10 +1,9 @@
 import { HttpError } from "../../lib/http-error.js";
 import type { CatalogService } from "../catalog/catalog.service.js";
 import type { Playlist, PlaylistsRepository } from "./playlists.repository.js";
+import { MAX_SONGS } from "./playlists.schemas.js";
 
 const MAX_PLAYLISTS = 100;
-/** `/getSongByIds` takes as many ids at once. */
-const MAX_SONGS = 500;
 
 /** Changing a playlist answers with the playlist as it is afterwards. */
 export class PlaylistsService {
@@ -47,6 +46,11 @@ export class PlaylistsService {
 
   async removeSong(userId: string, id: string, songId: string): Promise<Playlist> {
     await this.playlists.removeSong(userId, id, songId);
+    return this.require(userId, id);
+  }
+
+  async moveSong(userId: string, id: string, songId: string, to: number): Promise<Playlist> {
+    await this.playlists.moveSong(userId, id, songId, to);
     return this.require(userId, id);
   }
 

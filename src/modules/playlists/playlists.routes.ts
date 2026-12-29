@@ -13,5 +13,6 @@ export function playlistsRoutes(deps: {
     .post("/renamePlaylist", deps.requireAuth, controller.rename)
     .post("/deletePlaylist", deps.requireAuth, controller.remove)
     .post("/addSongToPlaylist", deps.requireAuth, controller.addSong)
-    .post("/removeSongFromPlaylist", deps.requireAuth, controller.removeSong);
+    .post("/removeSongFromPlaylist", deps.requireAuth, controller.removeSong)
+    .post("/moveSongInPlaylist", deps.requireAuth, controller.moveSong);
 }

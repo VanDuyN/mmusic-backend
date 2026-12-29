@@ -62,7 +62,7 @@ the requests, so it does not drift from the code.
 | Account | `/register` `/login` `/logout` `/getDataUser` `/updateName` `/changePassword` `/deleteAccount` |
 | Catalogue | `/getAllArist` `/getAllSong` `/getAllCategory` `/getAllAlbum` `/getArtistById` `/getSongByIdArtist` `/getSongByIdCategory` `/getSongByIds` `/countPlay` |
 | Favourites | `/checkFavourite` `/addFavourite` `/deleteFavourite` `/getAllFavourite` |
-| Playlists | `/getAllPlaylist` `/createPlaylist` `/renamePlaylist` `/addSongToPlaylist` `/removeSongFromPlaylist` `/deletePlaylist` |
+| Playlists | `/getAllPlaylist` `/createPlaylist` `/renamePlaylist` `/addSongToPlaylist` `/removeSongFromPlaylist` `/moveSongInPlaylist` `/deletePlaylist` |
 
 Listening needs no account, so neither does `/countPlay`: the numbers rank
 albums, they are not proof of how many people listened.
