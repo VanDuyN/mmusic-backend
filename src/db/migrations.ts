@@ -98,6 +98,12 @@ export const migrations: Record<string, Migration> = {
        PRIMARY KEY (playlist_id, song_id)
      ) STRICT, WITHOUT ROWID`,
   ),
+  // Deleting a song looks for its rows in each of these.
+  "006_rows_by_song": statements(
+    `CREATE INDEX favourites_by_song ON favourites (song_id)`,
+    `CREATE INDEX playlist_songs_by_song ON playlist_songs (song_id)`,
+    `CREATE INDEX album_songs_by_song ON album_songs (song_id)`,
+  ),
 };
 
 function statements(...ddl: string[]): Migration {

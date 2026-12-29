@@ -1,8 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { Kysely, SqliteDialect } from "kysely";
-import { Migrator } from "kysely/migration";
+import { Kysely, SqliteDialect, sql } from "kysely";
+import { type Migration, Migrator } from "kysely/migration";
 import { foldText } from "../lib/fold-text.js";
 import { migrations } from "./migrations.js";
 import { nodeSqlite } from "./node-sqlite.js";
@@ -20,6 +20,9 @@ export async function openDatabase(path: string): Promise<Database> {
   const db = new Kysely<Schema>({ dialect: new SqliteDialect({ database: nodeSqlite(sqlite) }) });
   try {
     await migrate(db);
+    // node:sqlite waits on the only thread, so while the server is running a
+    // long wait for another process, such as an import, would stop everything.
+    sqlite.exec("PRAGMA busy_timeout = 1000;");
   } catch (error) {
     await db.destroy();
     throw error;
@@ -27,9 +30,26 @@ export async function openDatabase(path: string): Promise<Database> {
   return db;
 }
 
-/** Applies the migrations this database has not seen yet. */
-export async function migrate(db: Database): Promise<void> {
-  const migrator = new Migrator({ db, provider: { getMigrations: async () => migrations } });
+/**
+ * Applies the migrations this database has not seen yet: all of them or, when
+ * one fails or the process dies, none. Kysely does neither that nor locking
+ * for SQLite, so both come from the transaction around it.
+ */
+export async function migrate(
+  db: Database,
+  all: Record<string, Migration> = migrations,
+): Promise<void> {
+  const migrator = new Migrator({ db, provider: { getMigrations: async () => all } });
+  const known = await migrator.getMigrations();
+  if (known.every((migration) => migration.executedAt)) return;
+
+  await sql`BEGIN IMMEDIATE`.execute(db);
   const { error } = await migrator.migrateToLatest();
-  if (error) throw error;
+  if (error) {
+    // SQLite has ended the transaction itself after some errors, a full disk
+    // among them; the first error is the one to report.
+    await sql`ROLLBACK`.execute(db).catch(() => {});
+    throw error;
+  }
+  await sql`COMMIT`.execute(db);
 }

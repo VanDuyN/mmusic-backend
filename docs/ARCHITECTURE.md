@@ -38,7 +38,7 @@ Services throw `HttpError(status, message)`; it is a plain class without
 Express in it. A failed schema throws `ZodError`. `middleware/errors.ts` turns
 both into the one error format, `{ "status": false, "success": "<message>" }`,
 with the real HTTP status. Anything else is logged and answered with a plain
-500, without the cause.
+500, without the cause. A database locked by another process is a 503.
 
 ## Logs
 
@@ -95,6 +95,7 @@ Parts of this are still being introduced; ROADMAP.md says which are done.
 
 1. Table or column needed: add the next migration in `src/db/migrations.ts`
    and the type in `src/db/schema.ts`. Never edit a migration that is on `main`.
+   Pending migrations run in one transaction: all of them apply, or none.
 2. Repository with the queries, taking the database as an argument.
 3. Service with the rules, and unit tests for its failure cases.
 4. Schemas for the request and the response.

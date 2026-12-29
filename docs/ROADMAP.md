@@ -41,6 +41,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Thiếu gì | Vì sao cần | Trạng thái |
 |---|---|---|
 | Phân trang danh sách bài hát | Danh mục lớn không nên trả một lần | xong, `feat/song-search-and-pages` |
+| Chỉ mục theo bài hát cho mục yêu thích, danh sách phát, album | Xoá bài phải đọc hết các bảng này | xong, `fix/database-upgrades-and-locks` |
 | Tìm kiếm phía máy chủ | App đang tìm trên danh sách đã tải hết | xong, `feat/song-search-and-pages` |
 
 ## Trải nghiệm
@@ -64,4 +65,5 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Đường dẫn `/health`, tắt êm | Nơi chạy cần biết còn sống | xong, bản dựng khung đầu tiên |
 | Dockerfile | Chạy giống nhau ở mọi máy | xong, `feat/docker-and-ci` |
 | CI chạy lint, typecheck, test | Nhánh hỏng không vào `main` | xong, `feat/docker-and-ci` |
+| Nâng cấp bảng dữ liệu trọn gói hoặc không gì cả | Đứt giữa chừng là máy chủ không khởi động lại được | xong, `fix/database-upgrades-and-locks` |
 | Sao lưu file dữ liệu | Một file hỏng là mất hết | chưa làm: tuỳ nơi chủ dự án triển khai |
