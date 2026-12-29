@@ -58,4 +58,11 @@ export const migrations: string[] = [
      position INTEGER NOT NULL,
      PRIMARY KEY (album_id, song_id)
    ) STRICT, WITHOUT ROWID;`,
+
+  `CREATE TABLE favourites (
+     user_id    TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+     song_id    TEXT NOT NULL REFERENCES songs (id) ON DELETE CASCADE,
+     created_at INTEGER NOT NULL,
+     PRIMARY KEY (user_id, song_id)
+   ) STRICT, WITHOUT ROWID;`,
 ];
