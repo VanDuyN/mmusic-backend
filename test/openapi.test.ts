@@ -37,6 +37,12 @@ describe("the API document", () => {
       "/register": { ...account, email: "new@example.com" },
       "/login": account,
       "/getDataUser": { email },
+      "/updateName": { email, name: "Linh Tran" },
+      "/changePassword": {
+        email,
+        currentPassword: account.password,
+        newPassword: "another long password",
+      },
       "/getArtistById": { id: song.idAtrist[0] },
       "/getSongByIdArtist": { id: song.idAtrist[0] },
       "/getSongByIdCategory": { id: song.idCastegory[0] },
@@ -49,7 +55,9 @@ describe("the API document", () => {
     const send = ({ method, path }: Operation) =>
       request(app)[method](path).set(auth).send(samples[path]);
 
-    for (const operation of operations) {
+    // Logging out ends the session the others need.
+    const last = operations.filter(({ path }) => path === "/logout");
+    for (const operation of [...operations.filter((o) => !last.includes(o)), ...last]) {
       const res = await send(operation).expect(operation.status ?? 200);
       // Compared as well as parsed: a field the schema leaves out is an error.
       expect(operation.response.parse(res.body), operation.path).toEqual(res.body);

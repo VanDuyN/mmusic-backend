@@ -26,7 +26,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Đăng nhập, băm mật khẩu, JWT | Dữ liệu riêng của người dùng | xong, `feat/auth` |
 | Giới hạn đăng ký và đăng nhập sai | Chống dò mật khẩu, tạo tài khoản hàng loạt | xong, `fix/register-rate-limit` |
 | Giới hạn chung cho mọi đường dẫn | Một máy có thể gọi dồn dập | xong, `feat/structured-logging` |
-| Thu hồi token khi đăng xuất hoặc đổi mật khẩu | Token lộ còn dùng được tới khi hết hạn | chưa làm |
+| Thu hồi token khi đăng xuất hoặc đổi mật khẩu | Token lộ còn dùng được tới khi hết hạn | xong, `feat/account-and-sessions` |
 | Xác minh email, quên mật khẩu | Cần dịch vụ gửi thư | chưa làm: chủ dự án phải chọn dịch vụ |
 
 ## Kiểm thử
@@ -48,7 +48,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Thiếu gì | Vì sao cần | Trạng thái |
 |---|---|---|
 | Danh sách phát của người dùng | App có mục thư viện nhưng chưa có API | chưa làm |
-| Đổi tên, đổi mật khẩu | Hồ sơ hiện chỉ xem được | chưa làm |
+| Đổi tên, đổi mật khẩu | Hồ sơ hiện chỉ xem được | xong, `feat/account-and-sessions` |
 | Nhập nhạc thật từ file JSON | Dữ liệu mẫu chỉ là tiếng tổng hợp | chưa làm |
 
 ## Tài liệu

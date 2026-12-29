@@ -75,6 +75,14 @@ export const migrations: Record<string, Migration> = {
        PRIMARY KEY (user_id, song_id)
      ) STRICT, WITHOUT ROWID`,
   ),
+  "004_sessions": statements(
+    `CREATE TABLE sessions (
+       id         TEXT PRIMARY KEY,
+       user_id    TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+       expires_at INTEGER NOT NULL
+     ) STRICT, WITHOUT ROWID`,
+    `CREATE INDEX sessions_by_user ON sessions (user_id)`,
+  ),
 };
 
 function statements(...ddl: string[]): Migration {

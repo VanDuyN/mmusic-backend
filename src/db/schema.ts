@@ -10,6 +10,8 @@ export interface Schema {
     image: Generated<string>;
     created_at: Generated<string>;
   };
+  /** `expires_at` is in milliseconds. */
+  sessions: { id: string; user_id: string; expires_at: number };
   artists: Described;
   categories: Described;
   songs: { id: string; name: string; audio: string; image: string; lyrics: Generated<string> };

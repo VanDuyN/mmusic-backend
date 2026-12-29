@@ -1,7 +1,14 @@
 import type { RequestHandler } from "express";
-import { requireOwnEmail } from "./auth.middleware.js";
-import { emailBodySchema, loginSchema, registerSchema } from "./auth.schemas.js";
+import { currentSession, requireOwnEmail } from "./auth.middleware.js";
+import {
+  changePasswordSchema,
+  emailBodySchema,
+  loginSchema,
+  registerSchema,
+  renameSchema,
+} from "./auth.schemas.js";
 import type { AuthService } from "./auth.service.js";
+import type { User } from "./users.repository.js";
 
 export function authController(auth: AuthService) {
   return {
@@ -16,11 +23,29 @@ export function authController(auth: AuthService) {
     },
 
     profile: (req, res) => {
-      const user = requireOwnEmail(req, emailBodySchema.parse(req.body).email);
-      res.json({
-        status: true,
-        data: { _id: user.id, name: user.name, email: user.email, image: user.image },
-      });
+      res.json(profileOf(requireOwnEmail(req, emailBodySchema.parse(req.body).email)));
+    },
+
+    rename: async (req, res) => {
+      const { email, name } = renameSchema.parse(req.body);
+      requireOwnEmail(req, email);
+      res.json(profileOf(await auth.rename(currentSession(req), name)));
+    },
+
+    changePassword: async (req, res) => {
+      const { email, currentPassword, newPassword } = changePasswordSchema.parse(req.body);
+      requireOwnEmail(req, email);
+      await auth.changePassword(currentSession(req), currentPassword, newPassword);
+      res.json({ status: true });
+    },
+
+    logout: async (req, res) => {
+      await auth.logout(currentSession(req));
+      res.json({ status: true });
     },
   } satisfies Record<string, RequestHandler>;
+}
+
+function profileOf({ id, name, email, image }: User) {
+  return { status: true, data: { _id: id, name, email, image } };
 }

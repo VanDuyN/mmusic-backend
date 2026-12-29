@@ -7,22 +7,39 @@ export const emailSchema = z
   .max(254)
   .pipe(z.email("Email is not valid"));
 
+const nameSchema = z
+  .string({ error: "Name is required" })
+  .trim()
+  .min(1, "Name is required")
+  .max(60, "Name must be at most 60 characters");
+
+const newPasswordSchema = z
+  .string({ error: "Password is required" })
+  .min(8, "Password must be at least 8 characters")
+  .max(128, "Password must be at most 128 characters");
+
+const passwordSchema = z
+  .string({ error: "Password is required" })
+  .min(1, "Password is required")
+  .max(128);
+
 export const registerSchema = z.object({
-  name: z
-    .string({ error: "Name is required" })
-    .trim()
-    .min(1, "Name is required")
-    .max(60, "Name must be at most 60 characters"),
+  name: nameSchema,
   email: emailSchema,
-  password: z
-    .string({ error: "Password is required" })
-    .min(8, "Password must be at least 8 characters")
-    .max(128, "Password must be at most 128 characters"),
+  password: newPasswordSchema,
 });
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string({ error: "Password is required" }).min(1, "Password is required").max(128),
+  password: passwordSchema,
+});
+
+export const renameSchema = z.object({ email: emailSchema, name: nameSchema });
+
+export const changePasswordSchema = z.object({
+  email: emailSchema,
+  currentPassword: passwordSchema,
+  newPassword: newPasswordSchema,
 });
 
 export const emailBodySchema = z.object({ email: emailSchema });

@@ -7,10 +7,14 @@ export function authRoutes(deps: {
   requireAuth: RequestHandler;
   loginLimiter: RequestHandler;
   registerLimiter: RequestHandler;
+  passwordLimiter: RequestHandler;
 }): Router {
   const controller = authController(deps.auth);
   return Router()
     .post("/register", deps.registerLimiter, controller.register)
     .post("/login", deps.loginLimiter, controller.login)
-    .post("/getDataUser", deps.requireAuth, controller.profile);
+    .post("/getDataUser", deps.requireAuth, controller.profile)
+    .post("/updateName", deps.requireAuth, controller.rename)
+    .post("/changePassword", deps.requireAuth, deps.passwordLimiter, controller.changePassword)
+    .post("/logout", deps.requireAuth, controller.logout);
 }

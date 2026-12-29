@@ -1,9 +1,11 @@
 import { type Operation, okSchema } from "../../lib/openapi.js";
 import {
+  changePasswordSchema,
   emailBodySchema,
   loginSchema,
   profileResponse,
   registerSchema,
+  renameSchema,
   tokenResponse,
 } from "./auth.schemas.js";
 
@@ -38,5 +40,32 @@ export const authOperations: Operation[] = [
     needsAuth: true,
     body: emailBodySchema,
     response: profileResponse,
+  },
+  {
+    method: "post",
+    path: "/updateName",
+    tag,
+    summary: "Change the name on the account",
+    needsAuth: true,
+    body: renameSchema,
+    response: profileResponse,
+  },
+  {
+    method: "post",
+    path: "/changePassword",
+    tag,
+    summary: "Change the password and sign every other device out",
+    needsAuth: true,
+    body: changePasswordSchema,
+    response: okSchema,
+    errors: { 403: "Someone else's account, or the current password is wrong", ...tooMany },
+  },
+  {
+    method: "post",
+    path: "/logout",
+    tag,
+    summary: "End this session: its token stops working",
+    needsAuth: true,
+    response: okSchema,
   },
 ];
