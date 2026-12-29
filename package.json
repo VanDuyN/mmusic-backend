@@ -13,6 +13,7 @@
     "start": "node --disable-warning=ExperimentalWarning dist/server.js",
     "seed": "tsx --disable-warning=ExperimentalWarning scripts/seed.ts",
     "catalogue:import": "tsx --disable-warning=ExperimentalWarning src/seed/import-cli.ts",
+    "database:backup": "tsx --disable-warning=ExperimentalWarning src/db/backup-cli.ts",
     "media:generate": "tsx scripts/generate-media.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",

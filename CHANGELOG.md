@@ -5,6 +5,7 @@
 ### Added
 
 - `/getAllSong` takes `limit`, `offset` and `q`, and answers with `total`.
+- `npm run database:backup` copies the database while the server is running.
 
 ### Fixed
 

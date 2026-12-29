@@ -5,3 +5,7 @@ data/
 .env
 *.log
 .DS_Store
+backups/
+*.db
+*.db-*
+*.partial
