@@ -61,6 +61,7 @@ describe("the API document", () => {
       "/createPlaylist": { email, name: "Evening" },
       "/renamePlaylist": { email, id: playlist._id, name: "Morning" },
       "/addSongToPlaylist": { email, id: playlist._id, songId: song._id },
+      "/moveSongInPlaylist": { email, id: playlist._id, songId: song._id, to: 0 },
       "/removeSongFromPlaylist": { email, id: playlist._id, songId: song._id },
       "/deletePlaylist": { email, id: playlist._id },
     };

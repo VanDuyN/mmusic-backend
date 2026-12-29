@@ -53,6 +53,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Danh sách phát của người dùng | App có mục thư viện nhưng chưa có API | xong, `feat/playlists` |
 | Đổi tên, đổi mật khẩu | Hồ sơ hiện chỉ xem được | xong, `feat/account-and-sessions` |
 | Nhập nhạc thật từ file JSON | Dữ liệu mẫu chỉ là tiếng tổng hợp | xong, `feat/import-catalogue` |
+| Đổi thứ tự bài trong danh sách phát | Chỉ thêm được vào cuối | xong, `feat/reorder-playlist` |
 | Đếm lượt nghe | App có mục "Album nghe nhiều" mà không nơi nào đếm | xong, `feat/play-counts` |
 
 ## Tài liệu

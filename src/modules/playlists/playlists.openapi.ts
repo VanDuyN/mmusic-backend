@@ -2,6 +2,7 @@ import { type Operation, okSchema } from "../../lib/openapi.js";
 import { emailBodySchema } from "../auth/auth.schemas.js";
 import {
   createPlaylistSchema,
+  movePlaylistSongSchema,
   playlistBodySchema,
   playlistResponse,
   playlistSongSchema,
@@ -50,6 +51,14 @@ export const playlistsOperations: Operation[] = [
     path: "/removeSongFromPlaylist",
     summary: "Take a song out; changes nothing when it is not in the playlist",
     body: playlistSongSchema,
+    response: playlistResponse,
+    errors: { 404: notFound },
+  },
+  {
+    ...shared,
+    path: "/moveSongInPlaylist",
+    summary: "Move a song to another place; changes nothing when it is not in the playlist",
+    body: movePlaylistSongSchema,
     response: playlistResponse,
     errors: { 404: notFound },
   },

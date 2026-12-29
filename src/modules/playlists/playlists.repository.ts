@@ -128,4 +128,32 @@ export class PlaylistsRepository {
       )
       .execute();
   }
+  /**
+   * Puts the song at place `to`, counted from 0; the last place when there are
+   * fewer songs. Does nothing when the song is not in the playlist.
+   */
+  async moveSong(userId: string, id: string, songId: string, to: number): Promise<void> {
+    await this.db.transaction().execute(async (trx) => {
+      const rows = await trx
+        .selectFrom("playlist_songs")
+        .innerJoin("playlists", "playlists.id", "playlist_songs.playlist_id")
+        .select("song_id")
+        .where("playlist_id", "=", id)
+        .where("user_id", "=", userId)
+        .orderBy("position")
+        .execute();
+      const songs = rows.map((row) => row.song_id);
+      const others = songs.filter((song) => song !== songId);
+      if (others.length === songs.length) return;
+      const moved = others.toSpliced(to, 0, songId);
+      for (const [position, song] of moved.entries()) {
+        await trx
+          .updateTable("playlist_songs")
+          .set({ position })
+          .where("playlist_id", "=", id)
+          .where("song_id", "=", song)
+          .execute();
+      }
+    });
+  }
 }
