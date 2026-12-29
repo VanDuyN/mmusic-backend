@@ -1,6 +1,6 @@
 {
   "name": "mmusic-backend",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "REST API and media server for the MMusic Flutter app.",
   "type": "module",

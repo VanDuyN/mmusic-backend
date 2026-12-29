@@ -55,7 +55,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 
 | Thiếu gì | Vì sao cần | Trạng thái |
 |---|---|---|
-| README đầy đủ, xử lý sự cố, CHANGELOG | README mới có hai dòng | chưa làm |
+| README đầy đủ, xử lý sự cố, CHANGELOG | README mới có hai dòng | xong, `docs/readme` |
 
 ## Vận hành
 

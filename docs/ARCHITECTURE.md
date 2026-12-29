@@ -25,8 +25,8 @@ only routes and controllers know Express.
   (`auth.middleware.ts` decides who is signed in), never its repository.
 - The misspelt field names the app depends on (`idAtrist`, `lirics`) exist only
   in the controller that writes them. Inside, the names are correct.
-- Services do not import `express`; nothing outside a repository, a migration
-  or `db/` builds a query.
+- Services do not import `express`; nothing outside a repository, `db/` or
+  `seed/` builds a query.
 - `test/architecture.test.ts` fails when an import breaks these rules.
 
 Dependencies are passed as function arguments and put together in one place,
