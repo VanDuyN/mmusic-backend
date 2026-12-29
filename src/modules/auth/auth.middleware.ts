@@ -1,18 +1,15 @@
 import type { Request, RequestHandler } from "express";
-import type { Config } from "../config.js";
-import { HttpError } from "../lib/http-error.js";
-import { verifyToken } from "../modules/auth/tokens.js";
-import type { User, UsersRepository } from "../modules/auth/users.repository.js";
+import { HttpError } from "../../lib/http-error.js";
+import type { AuthService } from "./auth.service.js";
+import type { User } from "./users.repository.js";
 
 const signedIn = new WeakMap<Request, User>();
 
 /** Requires a valid `Authorization: Bearer <token>` header. */
-export function authenticate(users: UsersRepository, config: Config): RequestHandler {
+export function authenticate(auth: AuthService): RequestHandler {
   return async (req, _res, next) => {
     const token = /^Bearer (\S+)$/i.exec(req.get("authorization") ?? "")?.[1];
-    const claims = token ? verifyToken(token, config) : null;
-    // Look the user up as well: a token can outlive the account it was issued for.
-    const user = claims ? await users.findById(claims.userId) : undefined;
+    const user = token ? await auth.userOf(token) : undefined;
     if (!user) throw new HttpError(401, "Sign in to continue");
     signedIn.set(req, user);
     next();

@@ -4,16 +4,18 @@ import helmet from "helmet";
 import { sql } from "kysely";
 import type { Config } from "./config.js";
 import type { Database } from "./db/database.js";
-import { authenticate } from "./middleware/authenticate.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import { loginLimiter, registerLimiter } from "./middleware/rate-limit.js";
+import { authenticate } from "./modules/auth/auth.middleware.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { AuthService } from "./modules/auth/auth.service.js";
 import { UsersRepository } from "./modules/auth/users.repository.js";
 import { CatalogRepository } from "./modules/catalog/catalog.repository.js";
 import { catalogRoutes } from "./modules/catalog/catalog.routes.js";
+import { CatalogService } from "./modules/catalog/catalog.service.js";
 import { FavouritesRepository } from "./modules/favourites/favourites.repository.js";
 import { favouritesRoutes } from "./modules/favourites/favourites.routes.js";
+import { FavouritesService } from "./modules/favourites/favourites.service.js";
 
 export interface AppDependencies {
   config: Config;
@@ -36,21 +38,21 @@ export function createApp({ config, db }: AppDependencies): Express {
   // Songs seek with Range requests, which express.static answers.
   app.use(express.static(config.mediaPath, { index: false, redirect: false, maxAge: "1h" }));
 
-  const users = new UsersRepository(db);
-  const requireAuth = authenticate(users, config);
+  const auth = new AuthService(new UsersRepository(db), config);
+  const catalog = new CatalogService(new CatalogRepository(db));
+  const favourites = new FavouritesService(new FavouritesRepository(db), catalog);
+  const requireAuth = authenticate(auth);
 
   app.use(
     authRoutes({
-      service: new AuthService(users, config),
+      auth,
       requireAuth,
       loginLimiter: loginLimiter(config.loginFailureLimit),
       registerLimiter: registerLimiter(config.registerLimit),
     }),
   );
-
-  const catalog = new CatalogRepository(db);
   app.use(catalogRoutes(catalog));
-  app.use(favouritesRoutes({ favourites: new FavouritesRepository(db), catalog, requireAuth }));
+  app.use(favouritesRoutes({ favourites, requireAuth }));
 
   app.use(notFound);
   app.use(errorHandler);
