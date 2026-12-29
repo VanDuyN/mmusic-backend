@@ -11,6 +11,8 @@ import { AuthService } from "./modules/auth/auth.service.js";
 import { UsersRepository } from "./modules/auth/users.repository.js";
 import { CatalogRepository } from "./modules/catalog/catalog.repository.js";
 import { catalogRoutes } from "./modules/catalog/catalog.routes.js";
+import { FavouritesRepository } from "./modules/favourites/favourites.repository.js";
+import { favouritesRoutes } from "./modules/favourites/favourites.routes.js";
 
 export interface AppDependencies {
   config: Config;
@@ -45,7 +47,9 @@ export function createApp({ config, db }: AppDependencies): Express {
     }),
   );
 
-  app.use(catalogRoutes(new CatalogRepository(db)));
+  const catalog = new CatalogRepository(db);
+  app.use(catalogRoutes(catalog));
+  app.use(favouritesRoutes({ favourites: new FavouritesRepository(db), catalog, requireAuth }));
 
   app.use(notFound);
   app.use(errorHandler);
