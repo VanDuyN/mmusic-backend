@@ -5,7 +5,7 @@ import { hasCatalog, seed } from "./seed/seed.js";
 
 loadEnvFile();
 const config = loadConfig();
-const db = openDatabase(config.databasePath);
+const db = await openDatabase(config.databasePath);
 
 if (!process.env.JWT_SECRET) {
   console.warn(
@@ -13,7 +13,7 @@ if (!process.env.JWT_SECRET) {
   );
 }
 
-if (config.seedOnStart && !hasCatalog(db)) {
+if (config.seedOnStart && !(await hasCatalog(db))) {
   await seed(db, config);
   console.log("The database was empty: loaded the demo catalogue.");
 }
@@ -25,8 +25,7 @@ const server = createApp({ config, db }).listen(config.port, config.host, (error
 
 function shutdown(): void {
   server.close(() => {
-    db.close();
-    process.exit(0);
+    void db.destroy().finally(() => process.exit(0));
   });
   // Audio streams can stay open for minutes; do not let them hold up a restart.
   server.closeAllConnections();

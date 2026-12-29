@@ -6,15 +6,15 @@ import { openDatabase } from "../src/db/database.js";
 import { seed } from "../src/seed/seed.js";
 
 /** A fresh app on an in-memory database, so tests never share state. */
-export function createTestApp(overrides: Partial<Config> = {}) {
+export async function createTestApp(overrides: Partial<Config> = {}) {
   const config: Config = { ...loadConfig({ NODE_ENV: "test" }), ...overrides };
-  const db = openDatabase(":memory:");
+  const db = await openDatabase(":memory:");
   return { app: createApp({ config, db }), config, db };
 }
 
 /** Same, with the demo catalogue loaded. */
 export async function createSeededApp(overrides: Partial<Config> = {}) {
-  const context = createTestApp(overrides);
+  const context = await createTestApp(overrides);
   await seed(context.db, { demoAccount: null });
   return context;
 }

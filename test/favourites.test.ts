@@ -36,7 +36,11 @@ describe("favourites", () => {
     const { post, db } = await setup();
     await post("/addFavourite", { id: "song-01" });
     await post("/addFavourite", { id: "song-03" });
-    db.exec("UPDATE favourites SET created_at = 1 WHERE song_id = 'song-01'");
+    await db
+      .updateTable("favourites")
+      .set({ created_at: 1 })
+      .where("song_id", "=", "song-01")
+      .execute();
     await post("/getAllFavourite").expect(200, { status: true, success: ["song-03", "song-01"] });
   });
 

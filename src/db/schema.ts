@@ -1,0 +1,28 @@
+import type { Generated } from "kysely";
+
+/** The tables as `migrations.ts` leaves them. Change both together. */
+export interface Schema {
+  users: {
+    id: string;
+    name: string;
+    email: string;
+    password_hash: string;
+    image: Generated<string>;
+    created_at: Generated<string>;
+  };
+  artists: Described;
+  categories: Described;
+  songs: { id: string; name: string; audio: string; image: string; lyrics: Generated<string> };
+  albums: Described & { artist_id: string };
+  song_artists: { song_id: string; artist_id: string; position: number };
+  song_categories: { song_id: string; category_id: string; position: number };
+  album_songs: { album_id: string; song_id: string; position: number };
+  favourites: { user_id: string; song_id: string; created_at: number };
+}
+
+interface Described {
+  id: string;
+  name: string;
+  title: Generated<string>;
+  image: string;
+}
