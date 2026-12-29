@@ -2,12 +2,15 @@ import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import { sql } from "kysely";
+import type { Logger } from "pino";
 import swaggerUi from "swagger-ui-express";
 import { apiDocument } from "./api-document.js";
 import type { Config } from "./config.js";
 import type { Database } from "./db/database.js";
+import { createLogger } from "./lib/logger.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
-import { loginLimiter, registerLimiter } from "./middleware/rate-limit.js";
+import { apiLimiter, loginLimiter, registerLimiter } from "./middleware/rate-limit.js";
+import { requestLog } from "./middleware/request-log.js";
 import { authenticate } from "./modules/auth/auth.middleware.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { AuthService } from "./modules/auth/auth.service.js";
@@ -22,12 +25,15 @@ import { FavouritesService } from "./modules/favourites/favourites.service.js";
 export interface AppDependencies {
   config: Config;
   db: Database;
+  /** Made from the config when left out. */
+  logger?: Logger;
 }
 
-export function createApp({ config, db }: AppDependencies): Express {
+export function createApp({ config, db, logger = createLogger(config) }: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxyHops);
+  app.use(requestLog(logger));
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: "cross-origin" },
@@ -49,6 +55,8 @@ export function createApp({ config, db }: AppDependencies): Express {
 
   // Songs seek with Range requests, which express.static answers.
   app.use(express.static(config.mediaPath, { index: false, redirect: false, maxAge: "1h" }));
+
+  app.use(apiLimiter(config.apiLimit));
 
   const auth = new AuthService(new UsersRepository(db), config);
   const catalog = new CatalogService(new CatalogRepository(db));

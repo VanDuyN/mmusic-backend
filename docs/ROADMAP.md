@@ -17,7 +17,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 |---|---|---|
 | Kysely và migration có phiên bản | Câu truy vấn được trình biên dịch kiểm | xong, `refactor/kysely` |
 | OpenAPI sinh từ schema, trang `/docs` | Tài liệu không lệch mã | xong, `feat/openapi-docs` |
-| Log có cấu trúc, mã yêu cầu | Lần được một lỗi khi chạy thật | chưa làm |
+| Log có cấu trúc, mã yêu cầu | Lần được một lỗi khi chạy thật | xong, `feat/structured-logging` |
 
 ## Bảo mật
 
@@ -25,7 +25,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 |---|---|---|
 | Đăng nhập, băm mật khẩu, JWT | Dữ liệu riêng của người dùng | xong, `feat/auth` |
 | Giới hạn đăng ký và đăng nhập sai | Chống dò mật khẩu, tạo tài khoản hàng loạt | xong, `fix/register-rate-limit` |
-| Giới hạn chung cho mọi đường dẫn | Một máy có thể gọi dồn dập | chưa làm |
+| Giới hạn chung cho mọi đường dẫn | Một máy có thể gọi dồn dập | xong, `feat/structured-logging` |
 | Thu hồi token khi đăng xuất hoặc đổi mật khẩu | Token lộ còn dùng được tới khi hết hạn | chưa làm |
 | Xác minh email, quên mật khẩu | Cần dịch vụ gửi thư | chưa làm: chủ dự án phải chọn dịch vụ |
 

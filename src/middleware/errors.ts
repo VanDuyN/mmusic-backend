@@ -11,8 +11,11 @@ export const notFound: RequestHandler = (req, res) => {
 };
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
-  if (res.headersSent) return next(error);
-
+  if (res.headersSent) {
+    // Too late for an answer: Express closes the connection.
+    res.err = error;
+    return next(error);
+  }
   if (error instanceof HttpError) {
     res.status(error.status).json({ status: false, success: error.message });
     return;
@@ -39,6 +42,7 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
 
-  console.error(error);
+  // The request log writes it, together with the id of the request.
+  res.err = error;
   res.status(500).json({ status: false, success: "Internal server error" });
 };

@@ -40,6 +40,13 @@ both into the one error format, `{ "status": false, "success": "<message>" }`,
 with the real HTTP status. Anything else is logged and answered with a plain
 500, without the cause.
 
+## Logs
+
+`middleware/request-log.ts` writes one JSON line per request: id, method, path
+without the query, status, duration, and the cause of a 500. The client gets the
+same id as `X-Request-Id`, so a reported failure can be found. Headers and
+bodies are never logged, because they hold tokens and passwords.
+
 ## Các kiến trúc đã xét
 
 ### Structure

@@ -13,6 +13,8 @@ const envSchema = z.object({
     .string()
     .regex(/^\d+[smhd]$/, "use a number followed by s, m, h or d, for example 7d")
     .default("7d"),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "silent"]).optional(),
+  API_LIMIT: z.coerce.number().int().min(1).default(300),
   LOGIN_FAILURE_LIMIT: z.coerce.number().int().min(1).default(10),
   REGISTER_LIMIT: z.coerce.number().int().min(1).default(10),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
@@ -30,6 +32,9 @@ export interface Config {
   databasePath: string;
   jwtSecret: string;
   jwtExpiresInSeconds: number;
+  logLevel: string;
+  /** Requests to the API, media not counted, allowed per address every minute. */
+  apiLimit: number;
   /** Failed sign-ins allowed per address every 15 minutes. */
   loginFailureLimit: number;
   /** Sign-up requests, successful or not, allowed per address every hour. */
@@ -76,6 +81,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     databasePath: env.DATABASE_PATH,
     jwtSecret: env.JWT_SECRET ?? randomBytes(32).toString("hex"),
     jwtExpiresInSeconds: toSeconds(env.JWT_EXPIRES_IN),
+    logLevel: env.LOG_LEVEL ?? (env.NODE_ENV === "test" ? "silent" : "info"),
+    apiLimit: env.API_LIMIT,
     loginFailureLimit: env.LOGIN_FAILURE_LIMIT,
     registerLimit: env.REGISTER_LIMIT,
     trustProxyHops: env.TRUST_PROXY_HOPS,

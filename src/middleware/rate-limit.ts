@@ -19,3 +19,13 @@ export function loginLimiter(limit: number) {
 export function registerLimiter(limit: number) {
   return rateLimit({ ...shared, windowMs: 60 * MINUTE, limit, skipSuccessfulRequests: false });
 }
+
+/** Keeps one client from taking the whole server. */
+export function apiLimiter(limit: number) {
+  return rateLimit({
+    ...shared,
+    windowMs: MINUTE,
+    limit,
+    message: { status: false, success: "Too many requests, try again in a minute" },
+  });
+}
