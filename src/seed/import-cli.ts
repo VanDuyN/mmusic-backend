@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { loadConfig, loadEnvFile } from "../config.js";
+import { bundledMediaPath, loadConfig, loadEnvFile } from "../config.js";
 import { openDatabase } from "../db/database.js";
 import { CatalogueError, importCatalogue } from "./import.js";
 
@@ -27,7 +27,8 @@ loadEnvFile();
 const config = loadConfig();
 const db = await openDatabase(config.databasePath);
 try {
-  const done = await importCatalogue(db, file, { mediaPath: config.mediaPath, replace });
+  const mediaPaths = [...new Set([config.mediaPath, bundledMediaPath])];
+  const done = await importCatalogue(db, file, { mediaPaths, replace });
   console.log(
     `${config.databasePath}: ${done.artists} artists, ${done.categories} categories, ` +
       `${done.songs} songs and ${done.albums} albums written, ${done.removed} old items removed.`,

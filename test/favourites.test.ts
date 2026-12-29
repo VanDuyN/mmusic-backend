@@ -1,5 +1,6 @@
+import { sql } from "kysely";
 import request from "supertest";
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createSeededApp, signUp } from "./helpers.js";
 
 async function setup() {
@@ -71,5 +72,21 @@ describe("favourites", () => {
       .set(other.auth)
       .send({ email: other.email })
       .expect(200, { status: true, success: [] });
+  });
+
+  it("answers 404 when the song is removed during the request", async () => {
+    const { app, db } = await createSeededApp();
+    const { auth, email } = await signUp(app);
+    // As an import does, right after the song was found.
+    await sql`
+      CREATE TRIGGER removed_meanwhile BEFORE INSERT ON favourites
+      BEGIN DELETE FROM songs WHERE id = NEW.song_id; END
+    `.execute(db);
+    const res = await request(app)
+      .post("/addFavourite")
+      .set(auth)
+      .send({ email, id: "song-01" })
+      .expect(404);
+    expect(res.body.status).toBe(false);
   });
 });

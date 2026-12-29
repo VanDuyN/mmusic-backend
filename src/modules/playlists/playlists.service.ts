@@ -36,12 +36,13 @@ export class PlaylistsService {
   async addSong(userId: string, id: string, songId: string): Promise<Playlist> {
     const playlist = await this.require(userId, id);
     if (playlist.songs.includes(songId)) return playlist;
-    if (playlist.songs.length >= MAX_SONGS) {
+    await this.catalog.requireSong(songId);
+    await this.playlists.addSong(userId, id, songId, MAX_SONGS);
+    const changed = await this.require(userId, id);
+    if (!changed.songs.includes(songId) && changed.songs.length >= MAX_SONGS) {
       throw new HttpError(409, `A playlist holds at most ${MAX_SONGS} songs`);
     }
-    await this.catalog.requireSong(songId);
-    await this.playlists.addSong(userId, id, songId);
-    return this.require(userId, id);
+    return changed;
   }
 
   async removeSong(userId: string, id: string, songId: string): Promise<Playlist> {

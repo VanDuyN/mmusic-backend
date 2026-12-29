@@ -8,8 +8,8 @@ import { type Catalogue, catalogueSchema, removeOthers, writeCatalogue } from ".
 export class CatalogueError extends Error {}
 
 export interface ImportOptions {
-  /** Where the audio and images of the file must be. */
-  mediaPath: string;
+  /** The folders the server looks in; each file must be in one of them. */
+  mediaPaths: string[];
   /** Also remove everything the file does not have. */
   replace: boolean;
 }
@@ -26,16 +26,18 @@ export interface ImportResult {
 export async function importCatalogue(
   db: Database,
   file: string,
-  { mediaPath, replace }: ImportOptions,
+  { mediaPaths, replace }: ImportOptions,
 ): Promise<ImportResult> {
   const catalogue = readCatalogue(file);
   if (catalogue.songs.length === 0 && replace) {
     throw new CatalogueError("The file has no songs; refusing to replace the catalogue with it.");
   }
 
-  const missing = [...mediaOf(catalogue)].filter((path) => !isFile(join(mediaPath, path)));
+  const missing = [...mediaOf(catalogue)].filter(
+    (path) => !mediaPaths.some((folder) => isFile(join(folder, path))),
+  );
   if (missing.length > 0) {
-    throw new CatalogueError(`Not found in ${mediaPath}:\n${list(missing)}`);
+    throw new CatalogueError(`Not found in ${mediaPaths.join(" or ")}:\n${list(missing)}`);
   }
 
   const removed = await db.transaction().execute(async (trx) => {

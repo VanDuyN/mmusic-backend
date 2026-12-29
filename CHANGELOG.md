@@ -21,6 +21,12 @@
   second, not 500 after five during which nobody was served.
 - Stopping the server lets requests in progress finish.
 - With `MEDIA_PATH` set, new accounts have their picture again.
+- `catalogue:import` accepts files the server finds in `public/` when
+  `MEDIA_PATH` is set, and refuses hidden files, which are never served.
+- Two songs added at the same moment cannot exceed the limit of a playlist.
+- Something removed while a request uses it gives 404 instead of 500.
+- Malformed requests and the documentation count towards `API_LIMIT`, and a
+  proxy without `TRUST_PROXY_HOPS` is reported in the log.
 - A failed `/health` is logged.
 - A failed request for a file is answered as JSON and not cached.
 - `JWT_EXPIRES_IN=0d` and a `MEDIA_PATH` that does not exist stop the server at

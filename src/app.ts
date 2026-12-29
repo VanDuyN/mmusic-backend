@@ -36,7 +36,8 @@ export interface AppDependencies {
 export function createApp({ config, db, logger = createLogger(config) }: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
-  app.set("trust proxy", config.trustProxyHops);
+  // With 0 the rate limiter would not warn about a proxy nobody configured.
+  app.set("trust proxy", config.trustProxyHops || false);
   app.use(requestLog(logger));
   app.use(
     helmet({
@@ -47,15 +48,11 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
     }),
   );
   if (config.corsOrigins.length > 0) app.use(cors({ origin: config.corsOrigins }));
-  app.use(express.json({ limit: "100kb" }));
 
   app.get("/health", async (_req, res) => {
     await sql`SELECT 1`.execute(db);
     res.json({ status: true });
   });
-
-  app.get("/openapi.json", (_req, res) => void res.json(apiDocument));
-  app.use("/docs", swaggerUi.serve, swaggerUi.setup(apiDocument));
 
   // Songs seek with Range requests, which express.static answers.
   for (const folder of new Set([config.mediaPath, bundledMediaPath])) {
@@ -63,6 +60,10 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   }
 
   app.use(apiLimiter(config.apiLimit));
+  app.use(express.json({ limit: "100kb" }));
+
+  app.get("/openapi.json", (_req, res) => void res.json(apiDocument));
+  app.use("/docs", swaggerUi.serve, swaggerUi.setup(apiDocument));
 
   const auth = new AuthService(new UsersRepository(db), new SessionsRepository(db), config);
   const catalog = new CatalogService(new CatalogRepository(db));

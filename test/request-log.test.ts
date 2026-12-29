@@ -71,6 +71,5 @@ describe("limit on the whole API", () => {
     const blocked = await request(app).get("/getAllSong").expect(429);
     expect(blocked.body.status).toBe(false);
     await request(app).get("/health").expect(200);
-    await request(app).get("/openapi.json").expect(200);
   });
 });
