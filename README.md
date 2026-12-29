@@ -105,7 +105,22 @@ docker run -p 3000:3000 -v mmusic-data:/data \
 
 The server speaks plain HTTP. In production, put it behind a proxy that adds
 HTTPS (a release build of the app refuses anything else) and set
-`TRUST_PROXY_HOPS`. To back up, stop the server and copy the data folder.
+`TRUST_PROXY_HOPS`.
+
+## Backup
+
+Everything the server stores is in one SQLite file. This copies it into a new
+file while the server keeps running, and checks the copy:
+
+```sh
+npm run database:backup -- backups/2026-12-30.db
+docker exec <container> node dist/db/backup-cli.js /data/backups/2026-12-30.db
+```
+
+The second line is for Docker, and leaves the copy in the volume. The copy holds
+email addresses and password hashes: keep it private, and move it to another
+disk. To restore, stop the server, remove `mmusic.db-wal` and
+`mmusic.db-shm`, put the copy in place of `mmusic.db` and start again.
 
 ## Code
 

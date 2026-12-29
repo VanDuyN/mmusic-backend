@@ -67,4 +67,4 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | CI chạy lint, typecheck, test | Nhánh hỏng không vào `main` | xong, `feat/docker-and-ci` |
 | Nâng cấp bảng dữ liệu trọn gói hoặc không gì cả | Đứt giữa chừng là máy chủ không khởi động lại được | xong, `fix/database-upgrades-and-locks` |
 | Tắt êm thật sự, ghi log khi `/health` hỏng, kiểm cấu hình chặt hơn | Rà lại mã đã gộp thấy các chỗ này sai | xong, `fix/server-edge-cases` |
-| Sao lưu file dữ liệu | Một file hỏng là mất hết | chưa làm: tuỳ nơi chủ dự án triển khai |
+| Sao lưu file dữ liệu | Một file hỏng là mất hết | xong, `feat/backup-command`; lịch chạy tuỳ nơi triển khai |
