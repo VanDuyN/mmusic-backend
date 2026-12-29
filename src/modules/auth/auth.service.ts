@@ -1,8 +1,15 @@
 import type { Config } from "../../config.js";
 import { HttpError } from "../../lib/http-error.js";
 import { hashPassword, verifyPassword } from "./passwords.js";
+import type { SessionsRepository } from "./sessions.repository.js";
 import { signToken, verifyToken } from "./tokens.js";
 import type { User, UsersRepository } from "./users.repository.js";
+
+/** Who is calling, and through which sign-in. */
+export interface Session {
+  id: string;
+  user: User;
+}
 
 export class AuthService {
   // Checked when the email is unknown, so both failures take the same time and
@@ -11,6 +18,7 @@ export class AuthService {
 
   constructor(
     private readonly users: UsersRepository,
+    private readonly sessions: SessionsRepository,
     private readonly config: Config,
   ) {}
 
@@ -23,14 +31,37 @@ export class AuthService {
   async login(email: string, password: string): Promise<string> {
     const user = await this.users.findByEmail(email);
     const matches = await verifyPassword(password, user?.passwordHash ?? (await this.decoyHash));
-    if (!user || !matches) throw new HttpError(401, "Incorrect email or password");
-    return signToken({ userId: user.id, email: user.email }, this.config);
+    const expiresAt = Date.now() + this.config.jwtExpiresInSeconds * 1000;
+    const sessionId = user && matches ? await this.sessions.create(user, expiresAt) : undefined;
+    if (!sessionId) throw new HttpError(401, "Incorrect email or password");
+    return signToken({ sessionId, email }, this.config);
   }
 
-  /** Whose token this is, or undefined when it is not valid (any more). */
-  async userOf(token: string): Promise<User | undefined> {
+  /** The session of this token, or undefined when it is not valid (any more). */
+  async sessionOf(token: string): Promise<Session | undefined> {
     const claims = verifyToken(token, this.config);
-    // Look the user up as well: a token can outlive the account it was issued for.
-    return claims ? await this.users.findById(claims.userId) : undefined;
+    if (!claims) return undefined;
+    const user = await this.sessions.userOf(claims.sessionId);
+    return user && { id: claims.sessionId, user };
+  }
+
+  /** Ends this sign-in only; other devices stay signed in. */
+  async logout(session: Session): Promise<void> {
+    await this.sessions.remove(session.id);
+  }
+
+  async rename(session: Session, name: string): Promise<User> {
+    const user = await this.users.rename(session.user.id, name);
+    if (!user) throw new HttpError(401, "Sign in to continue");
+    return user;
+  }
+
+  /** Signs every other device out: whoever knew the old password may be on one. */
+  async changePassword(session: Session, current: string, next: string): Promise<void> {
+    const { user } = session;
+    const wrong = new HttpError(403, "The current password is incorrect");
+    if (!(await verifyPassword(current, user.passwordHash))) throw wrong;
+    const changed = await this.users.changePassword(user, await hashPassword(next), session.id);
+    if (!changed) throw wrong;
   }
 }

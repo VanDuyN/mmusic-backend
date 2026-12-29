@@ -49,8 +49,8 @@ function describe({ path, tag, summary, needsAuth, body, ...rest }: Operation) {
   const errors: Record<number, string> = { ...rest.errors };
   if (body) errors[400] = "The body is not valid";
   if (needsAuth) {
-    errors[401] = "The token is missing, wrong or expired";
-    errors[403] = "The token belongs to another account";
+    errors[401] ??= "The token is missing, wrong or expired";
+    if (body) errors[403] ??= "The token belongs to another account";
   }
   return {
     operationId: path.slice(1),

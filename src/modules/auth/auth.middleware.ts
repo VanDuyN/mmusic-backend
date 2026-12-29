@@ -1,25 +1,25 @@
 import type { Request, RequestHandler } from "express";
 import { HttpError } from "../../lib/http-error.js";
-import type { AuthService } from "./auth.service.js";
+import type { AuthService, Session } from "./auth.service.js";
 import type { User } from "./users.repository.js";
 
-const signedIn = new WeakMap<Request, User>();
+const signedIn = new WeakMap<Request, Session>();
 
 /** Requires a valid `Authorization: Bearer <token>` header. */
 export function authenticate(auth: AuthService): RequestHandler {
   return async (req, _res, next) => {
     const token = /^Bearer (\S+)$/i.exec(req.get("authorization") ?? "")?.[1];
-    const user = token ? await auth.userOf(token) : undefined;
-    if (!user) throw new HttpError(401, "Sign in to continue");
-    signedIn.set(req, user);
+    const session = token ? await auth.sessionOf(token) : undefined;
+    if (!session) throw new HttpError(401, "Sign in to continue");
+    signedIn.set(req, session);
     next();
   };
 }
 
-export function currentUser(req: Request): User {
-  const user = signedIn.get(req);
-  if (!user) throw new Error("currentUser() used on a route without authenticate()");
-  return user;
+export function currentSession(req: Request): Session {
+  const session = signedIn.get(req);
+  if (!session) throw new Error("currentSession() used on a route without authenticate()");
+  return session;
 }
 
 /**
@@ -27,7 +27,7 @@ export function currentUser(req: Request): User {
  * caller is, so the two have to agree.
  */
 export function requireOwnEmail(req: Request, email: string): User {
-  const user = currentUser(req);
+  const { user } = currentSession(req);
   if (user.email !== email) throw new HttpError(403, "You can only access your own account");
   return user;
 }

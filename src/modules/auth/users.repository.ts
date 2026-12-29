@@ -9,7 +9,13 @@ export interface User {
   image: string;
 }
 
-const COLUMNS = ["id", "name", "email", "password_hash as passwordHash", "image"] as const;
+export const USER_COLUMNS = [
+  "users.id",
+  "users.name",
+  "users.email",
+  "users.password_hash as passwordHash",
+  "users.image",
+] as const;
 
 export class UsersRepository {
   constructor(private readonly db: Database) {}
@@ -17,13 +23,13 @@ export class UsersRepository {
   findByEmail(email: string): Promise<User | undefined> {
     return this.db
       .selectFrom("users")
-      .select(COLUMNS)
+      .select(USER_COLUMNS)
       .where("email", "=", email)
       .executeTakeFirst();
   }
 
   findById(id: string): Promise<User | undefined> {
-    return this.db.selectFrom("users").select(COLUMNS).where("id", "=", id).executeTakeFirst();
+    return this.db.selectFrom("users").select(USER_COLUMNS).where("id", "=", id).executeTakeFirst();
   }
 
   /** Returns undefined when the email is already taken. */
@@ -33,7 +39,40 @@ export class UsersRepository {
       .insertInto("users")
       .values({ id: randomUUID(), name, email, password_hash: passwordHash })
       .onConflict((conflict) => conflict.column("email").doNothing())
-      .returning(COLUMNS)
+      .returning(USER_COLUMNS)
       .executeTakeFirst();
+  }
+
+  /** Returns undefined when the account is gone. */
+  rename(id: string, name: string): Promise<User | undefined> {
+    return this.db
+      .updateTable("users")
+      .set({ name })
+      .where("id", "=", id)
+      .returning(USER_COLUMNS)
+      .executeTakeFirst();
+  }
+
+  /**
+   * Replaces the password of `user` and ends all their sessions but one.
+   * Returns false when another request changed the password first.
+   */
+  changePassword(user: User, passwordHash: string, keepSessionId: string): Promise<boolean> {
+    return this.db.transaction().execute(async (trx) => {
+      const changed = await trx
+        .updateTable("users")
+        .set({ password_hash: passwordHash })
+        .where("id", "=", user.id)
+        .where("password_hash", "=", user.passwordHash)
+        .returning("id")
+        .executeTakeFirst();
+      if (!changed) return false;
+      await trx
+        .deleteFrom("sessions")
+        .where("user_id", "=", user.id)
+        .where("id", "!=", keepSessionId)
+        .execute();
+      return true;
+    });
   }
 }

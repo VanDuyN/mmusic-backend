@@ -14,6 +14,7 @@ import { requestLog } from "./middleware/request-log.js";
 import { authenticate } from "./modules/auth/auth.middleware.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { AuthService } from "./modules/auth/auth.service.js";
+import { SessionsRepository } from "./modules/auth/sessions.repository.js";
 import { UsersRepository } from "./modules/auth/users.repository.js";
 import { CatalogRepository } from "./modules/catalog/catalog.repository.js";
 import { catalogRoutes } from "./modules/catalog/catalog.routes.js";
@@ -58,7 +59,7 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
 
   app.use(apiLimiter(config.apiLimit));
 
-  const auth = new AuthService(new UsersRepository(db), config);
+  const auth = new AuthService(new UsersRepository(db), new SessionsRepository(db), config);
   const catalog = new CatalogService(new CatalogRepository(db));
   const favourites = new FavouritesService(new FavouritesRepository(db), catalog);
   const requireAuth = authenticate(auth);
@@ -69,6 +70,8 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
       requireAuth,
       loginLimiter: loginLimiter(config.loginFailureLimit),
       registerLimiter: registerLimiter(config.registerLimit),
+      // Same guessing game as signing in, so the same limit, counted apart.
+      passwordLimiter: loginLimiter(config.loginFailureLimit),
     }),
   );
   app.use(catalogRoutes(catalog));
