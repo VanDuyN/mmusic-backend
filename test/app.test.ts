@@ -5,12 +5,12 @@ import { createTestApp } from "./helpers.js";
 
 describe("app", () => {
   it("answers the health check", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     await request(app).get("/health").expect(200, { status: true });
   });
 
   it("returns JSON for unknown routes and malformed bodies", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const missing = await request(app).get("/nope").expect(404);
     expect(missing.body.status).toBe(false);
 
@@ -24,15 +24,15 @@ describe("app", () => {
 });
 
 describe("config", () => {
-  it("refuses to start in production without a secret", () => {
+  it("refuses to start in production without a secret", async () => {
     expect(() => loadConfig({ NODE_ENV: "production" })).toThrow(/JWT_SECRET/);
   });
 
-  it("treats blank values as unset", () => {
+  it("treats blank values as unset", async () => {
     expect(loadConfig({ PORT: "", JWT_SECRET: "" }).port).toBe(3000);
   });
 
-  it("rejects values it cannot use", () => {
+  it("rejects values it cannot use", async () => {
     expect(() => loadConfig({ JWT_EXPIRES_IN: "soon" })).toThrow(/JWT_EXPIRES_IN|7d/);
   });
 });

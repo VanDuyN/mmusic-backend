@@ -1,3 +1,4 @@
+import { sql } from "kysely";
 import type { Database } from "../../db/database.js";
 
 // Field names, misspellings included, are the ones the app parses. Changing one
@@ -28,96 +29,113 @@ export interface SongDto {
   lirics: string;
 }
 
+/** In the order they were added, which is how the app shows them. */
+const byInsertion = sql`rowid`;
+
+export class CatalogRepository {
+  constructor(private readonly db: Database) {}
+
+  artists(): Promise<ArtistDto[]> {
+    return this.db
+      .selectFrom("artists")
+      .select(["id as _id", "name", "title", "image"])
+      .orderBy(byInsertion)
+      .execute();
+  }
+
+  artist(id: string): Promise<ArtistDto | undefined> {
+    return this.db
+      .selectFrom("artists")
+      .select(["id as _id", "name", "title", "image"])
+      .where("id", "=", id)
+      .executeTakeFirst();
+  }
+
+  categories(): Promise<CategoryDto[]> {
+    return this.db
+      .selectFrom("categories")
+      .select(["id as _id", "name", "title", "image"])
+      .orderBy(byInsertion)
+      .execute();
+  }
+
+  async albums(): Promise<AlbumDto[]> {
+    const rows = await this.db
+      .selectFrom("albums")
+      .select(["id as _id", "name", "title", "image", "artist_id as idAtrist"])
+      .select(
+        sql<string>`(SELECT json_group_array(song_id ORDER BY position)
+                     FROM album_songs WHERE album_id = albums.id)`.as("song"),
+      )
+      .orderBy(byInsertion)
+      .execute();
+    return rows.map((row) => ({ ...row, song: JSON.parse(row.song) as string[] }));
+  }
+
+  songs(): Promise<SongDto[]> {
+    return readSongs(this.selectSongs().orderBy(byInsertion));
+  }
+
+  songsByArtist(artistId: string): Promise<SongDto[]> {
+    return readSongs(
+      this.selectSongs()
+        .where("id", "in", (db) =>
+          db.selectFrom("song_artists").select("song_id").where("artist_id", "=", artistId),
+        )
+        .orderBy(byInsertion),
+    );
+  }
+
+  songsByCategory(categoryId: string): Promise<SongDto[]> {
+    return readSongs(
+      this.selectSongs()
+        .where("id", "in", (db) =>
+          db.selectFrom("song_categories").select("song_id").where("category_id", "=", categoryId),
+        )
+        .orderBy(byInsertion),
+    );
+  }
+
+  /** Songs in the order they were asked for. Unknown ids are skipped. */
+  async songsByIds(ids: string[]): Promise<SongDto[]> {
+    if (ids.length === 0) return [];
+    const songs = await readSongs(this.selectSongs().where("id", "in", ids));
+    const byId = new Map(songs.map((song) => [song._id, song]));
+    return ids.flatMap((id) => byId.get(id) ?? []);
+  }
+
+  async songExists(id: string): Promise<boolean> {
+    const row = await this.db
+      .selectFrom("songs")
+      .select("id")
+      .where("id", "=", id)
+      .executeTakeFirst();
+    return row !== undefined;
+  }
+
+  private selectSongs() {
+    return this.db
+      .selectFrom("songs")
+      .select(["id as _id", "name", "audio as song", "image", "lyrics as lirics"])
+      .select([
+        sql<string>`(SELECT json_group_array(artist_id ORDER BY position)
+                     FROM song_artists WHERE song_id = songs.id)`.as("idAtrist"),
+        sql<string>`(SELECT json_group_array(category_id ORDER BY position)
+                     FROM song_categories WHERE song_id = songs.id)`.as("idCastegory"),
+      ]);
+  }
+}
+
 type SongRow = Omit<SongDto, "idAtrist" | "idCastegory"> & {
   idAtrist: string;
   idCastegory: string;
 };
 
-const SELECT_SONGS = `
-  SELECT s.id AS _id, s.name, s.audio AS song, s.image, s.lyrics AS lirics,
-         (SELECT json_group_array(artist_id ORDER BY position)
-          FROM song_artists WHERE song_id = s.id) AS idAtrist,
-         (SELECT json_group_array(category_id ORDER BY position)
-          FROM song_categories WHERE song_id = s.id) AS idCastegory
-  FROM songs s`;
-
-function toSong(row: unknown): SongDto {
-  const song = row as SongRow;
-  return {
-    ...song,
-    idAtrist: JSON.parse(song.idAtrist),
-    idCastegory: JSON.parse(song.idCastegory),
-  };
-}
-
-export class CatalogRepository {
-  constructor(private readonly db: Database) {}
-
-  artists(): ArtistDto[] {
-    return this.db
-      .prepare("SELECT id AS _id, name, title, image FROM artists ORDER BY rowid")
-      .all() as unknown as ArtistDto[];
-  }
-
-  artist(id: string): ArtistDto | undefined {
-    return this.db
-      .prepare("SELECT id AS _id, name, title, image FROM artists WHERE id = ?")
-      .get(id) as ArtistDto | undefined;
-  }
-
-  categories(): CategoryDto[] {
-    return this.db
-      .prepare("SELECT id AS _id, name, title, image FROM categories ORDER BY rowid")
-      .all() as unknown as CategoryDto[];
-  }
-
-  albums(): AlbumDto[] {
-    const rows = this.db
-      .prepare(
-        `SELECT id AS _id, name, title, image, artist_id AS idAtrist,
-                (SELECT json_group_array(song_id ORDER BY position)
-                 FROM album_songs WHERE album_id = albums.id) AS song
-         FROM albums ORDER BY rowid`,
-      )
-      .all() as unknown as (Omit<AlbumDto, "song"> & { song: string })[];
-    return rows.map((row) => ({ ...row, song: JSON.parse(row.song) }));
-  }
-
-  songs(): SongDto[] {
-    return this.db.prepare(`${SELECT_SONGS} ORDER BY s.rowid`).all().map(toSong);
-  }
-
-  songsByArtist(artistId: string): SongDto[] {
-    return this.db
-      .prepare(
-        `${SELECT_SONGS} WHERE s.id IN (SELECT song_id FROM song_artists WHERE artist_id = ?)
-         ORDER BY s.rowid`,
-      )
-      .all(artistId)
-      .map(toSong);
-  }
-
-  songsByCategory(categoryId: string): SongDto[] {
-    return this.db
-      .prepare(
-        `${SELECT_SONGS} WHERE s.id IN (SELECT song_id FROM song_categories WHERE category_id = ?)
-         ORDER BY s.rowid`,
-      )
-      .all(categoryId)
-      .map(toSong);
-  }
-
-  /** Songs in the order they were asked for. Unknown ids are skipped. */
-  songsByIds(ids: string[]): SongDto[] {
-    return this.db
-      .prepare(
-        `${SELECT_SONGS} JOIN json_each(?) wanted ON wanted.value = s.id ORDER BY wanted.key`,
-      )
-      .all(JSON.stringify(ids))
-      .map(toSong);
-  }
-
-  songExists(id: string): boolean {
-    return this.db.prepare("SELECT 1 FROM songs WHERE id = ?").get(id) !== undefined;
-  }
+/** SQLite hands the id lists over as JSON text. */
+async function readSongs(query: { execute(): Promise<SongRow[]> }): Promise<SongDto[]> {
+  return (await query.execute()).map((row) => ({
+    ...row,
+    idAtrist: JSON.parse(row.idAtrist) as string[],
+    idCastegory: JSON.parse(row.idCastegory) as string[],
+  }));
 }

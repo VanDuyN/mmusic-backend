@@ -16,12 +16,12 @@ export class AuthService {
 
   async register(input: { name: string; email: string; password: string }): Promise<void> {
     const passwordHash = await hashPassword(input.password);
-    const user = this.users.create({ name: input.name, email: input.email, passwordHash });
+    const user = await this.users.create({ name: input.name, email: input.email, passwordHash });
     if (!user) throw new HttpError(409, "This email is already registered");
   }
 
   async login(email: string, password: string): Promise<string> {
-    const user = this.users.findByEmail(email);
+    const user = await this.users.findByEmail(email);
     const matches = await verifyPassword(password, user?.passwordHash ?? (await this.decoyHash));
     if (!user || !matches) throw new HttpError(401, "Incorrect email or password");
     return signToken({ userId: user.id, email: user.email }, this.config);

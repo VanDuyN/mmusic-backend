@@ -8,11 +8,11 @@ const signedIn = new WeakMap<Request, User>();
 
 /** Requires a valid `Authorization: Bearer <token>` header. */
 export function authenticate(users: UsersRepository, config: Config): RequestHandler {
-  return (req, _res, next) => {
+  return async (req, _res, next) => {
     const token = /^Bearer (\S+)$/i.exec(req.get("authorization") ?? "")?.[1];
     const claims = token ? verifyToken(token, config) : null;
     // Look the user up as well: a token can outlive the account it was issued for.
-    const user = claims ? users.findById(claims.userId) : undefined;
+    const user = claims ? await users.findById(claims.userId) : undefined;
     if (!user) throw new HttpError(401, "Sign in to continue");
     signedIn.set(req, user);
     next();

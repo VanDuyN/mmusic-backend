@@ -19,7 +19,7 @@ describe("catalogue lists", () => {
   });
 
   it("returns empty lists for an empty database", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     await request(app).get("/getAllSong").expect(200, { status: true, success: [] });
   });
 
@@ -82,7 +82,7 @@ describe("lookups", () => {
     ["/getSongByIdCategory", { id: "" }],
     ["/getSongByIds", { ids: "song-01" }],
   ])("POST %s rejects an invalid body", async (path, body) => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const res = await request(app).post(path).send(body).expect(400);
     expect(res.body.status).toBe(false);
   });

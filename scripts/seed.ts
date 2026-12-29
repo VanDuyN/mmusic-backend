@@ -4,7 +4,7 @@ import { seed } from "../src/seed/seed.js";
 
 loadEnvFile();
 const config = loadConfig();
-const db = openDatabase(config.databasePath);
+const db = await openDatabase(config.databasePath);
 await seed(db, config);
-db.close();
+await db.destroy();
 console.log(`Seeded ${config.databasePath}`);

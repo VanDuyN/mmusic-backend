@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
+import { sql } from "kysely";
 import type { Config } from "./config.js";
 import type { Database } from "./db/database.js";
 import { authenticate } from "./middleware/authenticate.js";
@@ -27,8 +28,8 @@ export function createApp({ config, db }: AppDependencies): Express {
   if (config.corsOrigins.length > 0) app.use(cors({ origin: config.corsOrigins }));
   app.use(express.json({ limit: "100kb" }));
 
-  app.get("/health", (_req, res) => {
-    db.prepare("SELECT 1").get();
+  app.get("/health", async (_req, res) => {
+    await sql`SELECT 1`.execute(db);
     res.json({ status: true });
   });
 
