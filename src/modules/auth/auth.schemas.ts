@@ -42,6 +42,8 @@ export const changePasswordSchema = z.object({
   newPassword: newPasswordSchema,
 });
 
+export const deleteAccountSchema = z.object({ email: emailSchema, password: passwordSchema });
+
 export const emailBodySchema = z.object({ email: emailSchema });
 
 export const tokenResponse = z.object({ status: z.literal(true), token: z.string() });

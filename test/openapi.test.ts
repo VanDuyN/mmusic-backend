@@ -63,8 +63,14 @@ describe("the API document", () => {
       "/removeSongFromPlaylist": { email, id: playlist._id, songId: song._id },
       "/deletePlaylist": { email, id: playlist._id },
     };
+    const leaving = { ...account, email: "leaving@example.com" };
+    samples["/deleteAccount"] = leaving;
+    const { auth: leavingAuth } = await signUp(app, leaving);
     const send = ({ method, path }: Operation) =>
-      request(app)[method](path).set(auth).send(samples[path]);
+      request(app)
+        [method](path)
+        .set(path === "/deleteAccount" ? leavingAuth : auth)
+        .send(samples[path]);
 
     // Logging out ends the session the others need.
     const last = operations.filter(({ path }) => path === "/logout");

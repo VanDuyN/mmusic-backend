@@ -75,4 +75,18 @@ export class UsersRepository {
       return true;
     });
   }
+
+  /**
+   * Everything the account owns goes with it, through the foreign keys. Returns
+   * false when another request changed the password or deleted the account first.
+   */
+  async delete(user: User): Promise<boolean> {
+    const deleted = await this.db
+      .deleteFrom("users")
+      .where("id", "=", user.id)
+      .where("password_hash", "=", user.passwordHash)
+      .returning("id")
+      .executeTakeFirst();
+    return deleted !== undefined;
+  }
 }

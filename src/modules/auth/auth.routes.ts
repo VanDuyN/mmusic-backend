@@ -16,5 +16,6 @@ export function authRoutes(deps: {
     .post("/getDataUser", deps.requireAuth, controller.profile)
     .post("/updateName", deps.requireAuth, controller.rename)
     .post("/changePassword", deps.requireAuth, deps.passwordLimiter, controller.changePassword)
+    .post("/deleteAccount", deps.requireAuth, deps.passwordLimiter, controller.deleteAccount)
     .post("/logout", deps.requireAuth, controller.logout);
 }

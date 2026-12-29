@@ -64,4 +64,11 @@ export class AuthService {
     const changed = await this.users.changePassword(user, await hashPassword(next), session.id);
     if (!changed) throw wrong;
   }
+
+  /** For good, with the favourites, playlists and sessions of the account. */
+  async deleteAccount({ user }: Session, password: string): Promise<void> {
+    const isDeleted =
+      (await verifyPassword(password, user.passwordHash)) && (await this.users.delete(user));
+    if (!isDeleted) throw new HttpError(403, "The password is incorrect");
+  }
 }

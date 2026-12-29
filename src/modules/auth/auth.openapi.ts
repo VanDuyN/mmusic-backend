@@ -1,6 +1,7 @@
 import { type Operation, okSchema } from "../../lib/openapi.js";
 import {
   changePasswordSchema,
+  deleteAccountSchema,
   emailBodySchema,
   loginSchema,
   profileResponse,
@@ -59,6 +60,16 @@ export const authOperations: Operation[] = [
     body: changePasswordSchema,
     response: okSchema,
     errors: { 403: "Someone else's account, or the current password is wrong", ...tooMany },
+  },
+  {
+    method: "post",
+    path: "/deleteAccount",
+    tag,
+    summary: "Delete the account with its favourites, playlists and sessions",
+    needsAuth: true,
+    body: deleteAccountSchema,
+    response: okSchema,
+    errors: { 403: "Someone else's account, or the password is wrong", ...tooMany },
   },
   {
     method: "post",
