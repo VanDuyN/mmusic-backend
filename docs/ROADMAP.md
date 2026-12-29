@@ -1,0 +1,67 @@
+# Lộ trình
+
+Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kèm nhánh),
+**đang làm**, **chưa làm** (kèm lý do hoặc kế hoạch).
+
+## Kiến trúc
+
+| Thiếu gì | Vì sao cần | Trạng thái |
+|---|---|---|
+| Tài liệu kiến trúc, bảng so sánh | Có luật chung trước khi mã phình ra | xong, `docs/architecture` |
+| Controller và service cho `catalog`, `favourites` | Hai module này mỏng hơn `auth`, route gọi thẳng repository | chưa làm |
+| Kiểm thử chặn import sai tầng | Luật không ai kiểm thì sẽ hỏng dần | chưa làm |
+
+## Thư viện nền
+
+| Thiếu gì | Vì sao cần | Trạng thái |
+|---|---|---|
+| Kysely và migration có phiên bản | Câu truy vấn được trình biên dịch kiểm | chưa làm |
+| OpenAPI sinh từ schema, trang `/docs` | Tài liệu không lệch mã | chưa làm |
+| Log có cấu trúc, mã yêu cầu | Lần được một lỗi khi chạy thật | chưa làm |
+
+## Bảo mật
+
+| Thiếu gì | Vì sao cần | Trạng thái |
+|---|---|---|
+| Đăng nhập, băm mật khẩu, JWT | Dữ liệu riêng của người dùng | xong, `feat/auth` |
+| Giới hạn đăng ký và đăng nhập sai | Chống dò mật khẩu, tạo tài khoản hàng loạt | xong, `fix/register-rate-limit` |
+| Giới hạn chung cho mọi đường dẫn | Một máy có thể gọi dồn dập | chưa làm |
+| Thu hồi token khi đăng xuất hoặc đổi mật khẩu | Token lộ còn dùng được tới khi hết hạn | chưa làm |
+| Xác minh email, quên mật khẩu | Cần dịch vụ gửi thư | chưa làm: chủ dự án phải chọn dịch vụ |
+
+## Kiểm thử
+
+| Thiếu gì | Vì sao cần | Trạng thái |
+|---|---|---|
+| Kiểm thử HTTP cho 15 đường dẫn | Hợp đồng với app | xong, theo từng nhánh tính năng |
+| Kiểm thử riêng cho service, repository | Lỗi chỉ đúng tầng | chưa làm |
+
+## Hiệu năng
+
+| Thiếu gì | Vì sao cần | Trạng thái |
+|---|---|---|
+| Phân trang danh sách bài hát | Danh mục lớn không nên trả một lần | chưa làm |
+| Tìm kiếm phía máy chủ | App đang tìm trên danh sách đã tải hết | chưa làm |
+
+## Trải nghiệm
+
+| Thiếu gì | Vì sao cần | Trạng thái |
+|---|---|---|
+| Danh sách phát của người dùng | App có mục thư viện nhưng chưa có API | chưa làm |
+| Đổi tên, đổi mật khẩu | Hồ sơ hiện chỉ xem được | chưa làm |
+| Nhập nhạc thật từ file JSON | Dữ liệu mẫu chỉ là tiếng tổng hợp | chưa làm |
+
+## Tài liệu
+
+| Thiếu gì | Vì sao cần | Trạng thái |
+|---|---|---|
+| README đầy đủ, xử lý sự cố, CHANGELOG | README mới có hai dòng | chưa làm |
+
+## Vận hành
+
+| Thiếu gì | Vì sao cần | Trạng thái |
+|---|---|---|
+| Đường dẫn `/health`, tắt êm | Nơi chạy cần biết còn sống | xong, bản dựng khung đầu tiên |
+| Dockerfile | Chạy giống nhau ở mọi máy | chưa làm |
+| CI chạy lint, typecheck, test | Nhánh hỏng không vào `main` | chưa làm |
+| Sao lưu file dữ liệu | Một file hỏng là mất hết | chưa làm: tuỳ nơi chủ dự án triển khai |

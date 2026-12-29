@@ -1,0 +1,89 @@
+# Architecture
+
+The rules this code follows, the options that were compared, and how to add a
+feature. What is not built yet is listed in [ROADMAP.md](ROADMAP.md).
+
+## In one paragraph
+
+A modular monolith: one Express process, split by business module (`auth`,
+`catalog`, `favourites`), and layered inside each module. A request passes
+through route, controller, service and repository. Only repositories know SQL,
+only routes and controllers know Express.
+
+## Layers
+
+| Layer | File | Does | May import |
+|---|---|---|---|
+| Route | `modules/<m>/<m>.routes.ts` | Paths, middleware, which controller answers | controller, schemas, middleware |
+| Controller | `<m>.controller.ts` | Validates the request, calls the service, shapes the response | service, schemas |
+| Schema | `<m>.schemas.ts` | zod schemas of requests and responses; the API reference is generated from them | zod |
+| Service | `<m>.service.ts` | The rules. Plain arguments in, plain values out | repositories, `lib` |
+| Repository | `<m>.repository.ts` | Queries. Returns rows as typed objects | `db` |
+| Shared | `db/`, `lib/`, `middleware/`, `config.ts` | Used by all modules | never a module |
+
+- A module may call another module's **service**, never its repository.
+- Services do not import `express`; nothing outside a repository, a migration
+  or `db/` builds a query.
+- `test/architecture.test.ts` fails when an import breaks these rules.
+
+Dependencies are passed as function arguments and put together in one place,
+`app.ts`. There is no container: the graph is a dozen lines long.
+
+## Errors
+
+Services throw `HttpError(status, message)`; it is a plain class without
+Express in it. A failed schema throws `ZodError`. `middleware/errors.ts` turns
+both into the one error format, `{ "status": false, "success": "<message>" }`,
+with the real HTTP status. Anything else is logged and answered with a plain
+500, without the cause.
+
+## Các kiến trúc đã xét
+
+### Structure
+
+| Candidate | What it is | Strength | Cost here | Source | Decision |
+|---|---|---|---|---|---|
+| Folders by technical type (`routes/`, `services/`, `models/`) | Top level split by layer | Familiar, few folders | One feature is spread over every folder; grows badly | [Fowler, PresentationDomainDataLayering](https://martinfowler.com/bliki/PresentationDomainDataLayering.html): once a system grows, split the top level by domain and layer inside | Not chosen |
+| Modular monolith, layered per module | One process, one folder per business module | A feature is one folder; a module can move out later | Four small files per module, some of them thin | Same article, and [Fowler, MonolithFirst](https://martinfowler.com/bliki/MonolithFirst.html) | **Chosen** |
+| Hexagonal (ports and adapters) | The core owns interfaces; HTTP and database are adapters | The database or transport can be swapped, the core is tested alone | An interface and a mapper for every repository, with one implementation each | [Cockburn, Hexagonal architecture](https://alistair.cockburn.us/hexagonal-architecture/) | Not chosen. Its useful part is kept: services know neither Express nor SQL |
+| Microservices | One process per domain | Separate scaling and releases | Network calls, several deployments, for fifteen endpoints | [Fowler, MonolithFirst](https://martinfowler.com/bliki/MonolithFirst.html) | Not chosen |
+| What Express prescribes | Nothing: the FAQ says there is no definitive structure, and Express has no notion of a database | Free choice | The rules must be written down, hence this file | [Express FAQ](https://expressjs.com/en/starter/faq/) | Followed by choosing the above |
+
+### Database access
+
+| Candidate | Strength | Cost here | Source | Decision |
+|---|---|---|---|---|
+| Plain SQL on `node:sqlite` | No dependency | Rows are untyped, columns are checked by nobody | [Node 24, SQLite](https://nodejs.org/docs/latest-v24.x/api/sqlite.html) | Replaced |
+| Kysely on `node:sqlite` | Queries checked by the compiler, still reads as SQL, brings its own migrator | A small adapter, because the built-in dialect expects `better-sqlite3` | [Kysely dialects](https://kysely.dev/docs/dialects), [migrations](https://kysely.dev/docs/migrations) | **Chosen** |
+| Drizzle | Schema in TypeScript, generated migrations, own `node:sqlite` driver | That driver ships only in the 1.0 release candidate, not in the stable 0.45; a second tool (`drizzle-kit`) | [Drizzle, SQLite](https://orm.drizzle.team/docs/sqlite/get-started-sqlite) | Not chosen; the closest alternative once 1.0 is stable |
+| Prisma | Widely known, own schema file | Generated client and a schema language for a handful of tables; its documented local driver is `better-sqlite3`, a native module | [Prisma, SQLite](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/sqlite) | Not chosen |
+
+SQLite itself is enough for one server and one file, and lets a reader run the
+project without installing a database. `node:sqlite` needs no native build; it
+is a release candidate in Node 24, which is the known risk of this choice.
+
+## Standard stack
+
+| Concern | Choice |
+|---|---|
+| HTTP | Express 5 |
+| Validation | zod, at the edge only |
+| Queries and migrations | Kysely |
+| API reference | generated from the zod schemas, served at `/docs` |
+| Logs | pino, one JSON line per request with a request id |
+| Security headers, CORS, limits | helmet, cors, express-rate-limit |
+| Passwords and tokens | scrypt from `node:crypto`, jsonwebtoken |
+| Tests | vitest, supertest, a database in memory |
+| Lint and format | Biome |
+
+Parts of this are still being introduced; ROADMAP.md says which are done.
+
+## Adding a feature
+
+1. Table or column needed: add the next migration in `src/db/migrations.ts`
+   and the type in `src/db/schema.ts`. Never edit a migration that is on `main`.
+2. Repository with the queries, taking the database as an argument.
+3. Service with the rules, and unit tests for its failure cases.
+4. Schemas for the request and the response.
+5. Controller and route; register the module in `app.ts`.
+6. An HTTP test for success, bad input and missing permission.
