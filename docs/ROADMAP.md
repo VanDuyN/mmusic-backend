@@ -62,6 +62,6 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Thiếu gì | Vì sao cần | Trạng thái |
 |---|---|---|
 | Đường dẫn `/health`, tắt êm | Nơi chạy cần biết còn sống | xong, bản dựng khung đầu tiên |
-| Dockerfile | Chạy giống nhau ở mọi máy | chưa làm |
-| CI chạy lint, typecheck, test | Nhánh hỏng không vào `main` | chưa làm |
+| Dockerfile | Chạy giống nhau ở mọi máy | xong, `feat/docker-and-ci` |
+| CI chạy lint, typecheck, test | Nhánh hỏng không vào `main` | xong, `feat/docker-and-ci` |
 | Sao lưu file dữ liệu | Một file hỏng là mất hết | chưa làm: tuỳ nơi chủ dự án triển khai |
