@@ -21,6 +21,14 @@ describe("app", () => {
       .expect(400);
     expect(broken.body.success).toBe("Request body is not valid JSON");
   });
+
+  it("counts malformed bodies and the documentation as requests", async () => {
+    const { app } = await createTestApp({ apiLimit: 2 });
+    await request(app).post("/login").type("json").send("{oops").expect(400);
+    await request(app).get("/openapi.json").expect(200);
+    await request(app).get("/openapi.json").expect(429);
+    await request(app).get("/health").expect(200);
+  });
 });
 
 describe("config", () => {

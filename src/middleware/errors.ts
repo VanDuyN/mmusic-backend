@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { ZodError } from "zod";
-import { isBusy } from "../lib/database-busy.js";
+import { isBusy, isMissingParent } from "../lib/database-errors.js";
 import { HttpError } from "../lib/http-error.js";
 
 /**
@@ -44,6 +44,13 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     const message =
       error.type === "entity.parse.failed" ? "Request body is not valid JSON" : error.message;
     res.status(status).json({ status: false, success: message });
+    return;
+  }
+
+  // Every request looks for what it needs first, so this was removed since:
+  // by an import, or by an account being deleted on another device.
+  if (isMissingParent(error)) {
+    res.status(404).json({ status: false, success: "What this belongs to no longer exists" });
     return;
   }
 

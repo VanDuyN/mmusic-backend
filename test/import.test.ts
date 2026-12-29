@@ -46,7 +46,7 @@ describe("importing a catalogue", () => {
   const load = (content: unknown, replace = false) => {
     const file = join(folder, "catalogue.json");
     writeFileSync(file, typeof content === "string" ? content : JSON.stringify(content));
-    return importCatalogue(db, file, { mediaPath: folder, replace });
+    return importCatalogue(db, file, { mediaPaths: [folder], replace });
   };
   const songIds = async () =>
     (await db.selectFrom("songs").select("id").orderBy("id").execute()).map((song) => song.id);
@@ -66,7 +66,8 @@ describe("importing a catalogue", () => {
   it("accepts the example of the documentation", async () => {
     const root = join(import.meta.dirname, "..");
     const done = await importCatalogue(db, join(root, "docs/examples/catalogue.json"), {
-      mediaPath: join(root, "public"),
+      // The first one is empty, like a MEDIA_PATH without the demo files.
+      mediaPaths: [folder, join(root, "public")],
       replace: false,
     });
     expect(done.songs).toBe(1);
@@ -123,6 +124,7 @@ describe("importing a catalogue", () => {
     ["a song listed twice", "albums", "songIds", ["s1", "s1"], "listed twice"],
     ["a misspelt field", "songs", "lyric", "la", "lyric"],
     ["a path out of the folder", "songs", "audio", "audio/../../x", "must not contain"],
+    ["a hidden file", "songs", "audio", "audio/.x.mp3", "start with a dot"],
     ["a full path", "songs", "audio", "/etc/hosts", "inside the media folder"],
     ["a web address", "songs", "audio", "https://x.test/a", "inside the media folder"],
   ] as const)("refuses %s", async (_, kind, field, value, message) => {

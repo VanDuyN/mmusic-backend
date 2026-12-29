@@ -93,8 +93,11 @@ export class PlaylistsRepository {
       .execute();
   }
 
-  /** Puts the song last. A song that is in the playlist stays where it is. */
-  async addSong(userId: string, id: string, songId: string): Promise<void> {
+  /**
+   * Puts the song last, unless the playlist already has `max` songs. A song that
+   * is in the playlist stays where it is.
+   */
+  async addSong(userId: string, id: string, songId: string, max: number): Promise<void> {
     await this.db
       .insertInto("playlist_songs")
       .columns(["playlist_id", "song_id", "position"])
@@ -109,7 +112,12 @@ export class PlaylistsRepository {
             )`.as("position"),
           ])
           .where("playlists.id", "=", id)
-          .where("user_id", "=", userId),
+          .where("user_id", "=", userId)
+          .where(
+            sql<number>`(SELECT count(*) FROM playlist_songs WHERE playlist_id = ${id})`,
+            "<",
+            max,
+          ),
       )
       .onConflict((conflict) => conflict.doNothing())
       .execute();

@@ -6,8 +6,8 @@ import type { Schema } from "../db/schema.js";
 const mediaPath = z
   .string()
   .regex(/^[^/\\:?#%][^\\:?#%]*$/, "must be a path inside the media folder, such as audio/song.mp3")
-  .refine((path) => path.split("/").every((part) => !["", ".", ".."].includes(part)), {
-    error: "must not contain empty, . or .. parts",
+  .refine((path) => path.split("/").every((part) => part !== "" && !part.startsWith(".")), {
+    error: "must not contain empty parts or parts that start with a dot",
   });
 
 const id = z.string().trim().min(1).max(100);

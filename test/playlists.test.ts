@@ -126,4 +126,28 @@ describe("playlists", () => {
     expect(await repository.create(id, "Second", 2)).toMatchObject({ name: "Second" });
     expect(await repository.create(id, "Third", 2)).toBeUndefined();
   });
+
+  it("limits how many songs a playlist holds, also for requests at the same time", async () => {
+    const { db, post, create, all } = await setup();
+    const { _id: id } = await create();
+    const song = await db
+      .selectFrom("songs")
+      .selectAll()
+      .where("id", "=", "song-01")
+      .executeTakeFirstOrThrow();
+    const fillers = Array.from({ length: 499 }, (_, i) => ({ ...song, id: `filler-${i}` }));
+    for (let i = 0; i < fillers.length; i += 50) {
+      const some = fillers.slice(i, i + 50);
+      await db.insertInto("songs").values(some).execute();
+      const rows = some.map((it, at) => ({ playlist_id: id, song_id: it.id, position: i + at }));
+      await db.insertInto("playlist_songs").values(rows).execute();
+    }
+    const answers = await Promise.all(
+      ["song-01", "song-02"].map((songId) => post("/addSongToPlaylist", { id, songId })),
+    );
+    expect(answers.map((res) => res.status).sort()).toEqual([200, 409]);
+    expect((await all())[0].songs).toHaveLength(500);
+    // One that is there already is no error.
+    await post("/addSongToPlaylist", { id, songId: "filler-0" }).expect(200);
+  });
 });
