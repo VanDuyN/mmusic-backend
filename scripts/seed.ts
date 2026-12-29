@@ -1,0 +1,10 @@
+import { loadConfig, loadEnvFile } from "../src/config.js";
+import { openDatabase } from "../src/db/database.js";
+import { seed } from "../src/seed/seed.js";
+
+loadEnvFile();
+const config = loadConfig();
+const db = openDatabase(config.databasePath);
+await seed(db, config);
+db.close();
+console.log(`Seeded ${config.databasePath}`);
