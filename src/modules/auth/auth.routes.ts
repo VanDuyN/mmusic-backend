@@ -6,17 +6,18 @@ import type { AuthService } from "./auth.service.js";
 export function authRoutes(deps: {
   service: AuthService;
   requireAuth: RequestHandler;
-  limiter: RequestHandler;
+  loginLimiter: RequestHandler;
+  registerLimiter: RequestHandler;
 }): Router {
-  const { service, requireAuth, limiter } = deps;
+  const { service, requireAuth, loginLimiter, registerLimiter } = deps;
   const router = Router();
 
-  router.post("/register", limiter, async (req, res) => {
+  router.post("/register", registerLimiter, async (req, res) => {
     await service.register(registerSchema.parse(req.body));
     res.status(201).json({ status: true });
   });
 
-  router.post("/login", limiter, async (req, res) => {
+  router.post("/login", loginLimiter, async (req, res) => {
     const { email, password } = loginSchema.parse(req.body);
     res.json({ status: true, token: await service.login(email, password) });
   });

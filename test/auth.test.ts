@@ -34,6 +34,31 @@ describe("register", () => {
     expect(res.body.errors[0].field).toBe(field);
   });
 
+  it("limits sign-ups per address, counting the successful ones", async () => {
+    const { app } = createTestApp({ registerLimit: 3 });
+    const register = (i: number) =>
+      request(app)
+        .post("/register")
+        .send({ ...account, email: `linh${i}@example.com` });
+    for (let i = 0; i < 3; i++) await register(i).expect(201);
+    const blocked = await register(3).expect(429);
+    expect(blocked.body.status).toBe(false);
+
+    // Signing in has its own allowance.
+    const { password } = account;
+    await request(app).post("/login").send({ email: "linh0@example.com", password }).expect(200);
+  });
+
+  it("does not let X-Forwarded-For dodge the limit", async () => {
+    const { app } = createTestApp({ registerLimit: 1 });
+    await request(app).post("/register").send(account).expect(201);
+    await request(app)
+      .post("/register")
+      .set("X-Forwarded-For", "203.0.113.7")
+      .send({ ...account, email: "other@example.com" })
+      .expect(429);
+  });
+
   it("rejects a request without a body", async () => {
     const { app } = createTestApp();
     await request(app).post("/register").expect(400);
@@ -63,12 +88,23 @@ describe("login", () => {
   });
 
   it("stops repeated failures", async () => {
-    const { app } = createTestApp({ authAttemptLimit: 3 });
+    const { app } = createTestApp({ loginFailureLimit: 3 });
     const attempt = () =>
       request(app).post("/login").send({ email: account.email, password: "guess" });
     for (let i = 0; i < 3; i++) await attempt().expect(401);
     const blocked = await attempt().expect(429);
     expect(blocked.body.status).toBe(false);
+  });
+});
+
+describe("login limit", () => {
+  it("does not count successful sign-ins", async () => {
+    const { app } = createTestApp({ loginFailureLimit: 2 });
+    await signUp(app, account);
+    const { email, password } = account;
+    for (let i = 0; i < 4; i++) {
+      await request(app).post("/login").send({ email, password }).expect(200);
+    }
   });
 });
 

@@ -5,7 +5,7 @@ import type { Config } from "./config.js";
 import type { Database } from "./db/database.js";
 import { authenticate } from "./middleware/authenticate.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
-import { authLimiter } from "./middleware/rate-limit.js";
+import { loginLimiter, registerLimiter } from "./middleware/rate-limit.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { AuthService } from "./modules/auth/auth.service.js";
 import { UsersRepository } from "./modules/auth/users.repository.js";
@@ -18,6 +18,7 @@ export interface AppDependencies {
 export function createApp({ config, db }: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", config.trustProxyHops);
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   if (config.corsOrigins.length > 0) app.use(cors({ origin: config.corsOrigins }));
   app.use(express.json({ limit: "100kb" }));
@@ -37,7 +38,8 @@ export function createApp({ config, db }: AppDependencies): Express {
     authRoutes({
       service: new AuthService(users, config),
       requireAuth,
-      limiter: authLimiter(config.authAttemptLimit),
+      loginLimiter: loginLimiter(config.loginFailureLimit),
+      registerLimiter: registerLimiter(config.registerLimit),
     }),
   );
 
