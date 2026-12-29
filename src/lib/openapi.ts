@@ -9,10 +9,11 @@ export interface Operation {
   /** Needs a bearer token whose account has the email in the body. */
   needsAuth?: true;
   body?: z.ZodType;
+  query?: z.ZodObject;
   /** Status of the successful answer; 200 when left out. */
   status?: number;
   response: z.ZodType;
-  /** What can go wrong, besides 400 with a body and 401 and 403 with a token. */
+  /** What can go wrong, besides 400 with input and 401 and 403 with a token. */
   errors?: Record<number, string>;
 }
 
@@ -23,7 +24,7 @@ export const errorSchema = z.object({
   errors: z
     .array(z.object({ field: z.string(), message: z.string() }))
     .optional()
-    .describe("One entry per wrong field, only when the body is not valid"),
+    .describe("One entry per wrong field, only when the input is not valid"),
 });
 
 export const okSchema = z.object({ status: z.literal(true) });
@@ -45,8 +46,9 @@ export function openApiDocument(operations: Operation[], info: { title: string; 
   };
 }
 
-function describe({ path, tag, summary, needsAuth, body, ...rest }: Operation) {
+function describe({ path, tag, summary, needsAuth, body, query, ...rest }: Operation) {
   const errors: Record<number, string> = { ...rest.errors };
+  if (query) errors[400] = "The query is not valid";
   if (body) errors[400] = "The body is not valid";
   if (needsAuth) {
     errors[401] ??= "The token is missing, wrong or expired";
@@ -57,6 +59,7 @@ function describe({ path, tag, summary, needsAuth, body, ...rest }: Operation) {
     tags: [tag],
     summary,
     ...(needsAuth && { security: [{ bearer: [] }] }),
+    ...(query && { parameters: queryParameters(query) }),
     ...(body && { requestBody: { required: true, content: json(jsonSchema(body, "input")) } }),
     responses: {
       [rest.status ?? 200]: {
@@ -71,6 +74,16 @@ function describe({ path, tag, summary, needsAuth, body, ...rest }: Operation) {
       ),
     },
   };
+}
+
+function queryParameters(query: z.ZodObject) {
+  const { properties = {}, required = [] } = z.toJSONSchema(query, { io: "output" });
+  return Object.entries(properties).map(([name, schema]) => ({
+    name,
+    in: "query",
+    required: required.includes(name),
+    schema,
+  }));
 }
 
 const json = (schema: unknown) => ({ "application/json": { schema } });

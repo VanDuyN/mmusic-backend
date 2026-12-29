@@ -74,6 +74,14 @@ curl -X POST http://localhost:3000/getAllFavourite \
   -d '{"email":"demo@mmusic.test"}'
 ```
 
+`/getAllSong` returns every song, which is what the app asks for. It also takes
+`limit` and `offset` for one page, and `q` for part of a song's or artist's
+name, ignoring case and accents. `total` counts the songs on all pages:
+
+```sh
+curl 'http://localhost:3000/getAllSong?q=duong%20ve&limit=20&offset=0'
+```
+
 A failure has the real HTTP status and one shape:
 `{ "status": false, "success": "what went wrong" }`.
 

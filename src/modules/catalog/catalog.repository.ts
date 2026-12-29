@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import type { Database } from "../../db/database.js";
+import { foldText } from "../../lib/fold-text.js";
 
 export interface Artist {
   id: string;
@@ -24,6 +25,23 @@ export interface Song {
   lyrics: string;
   artistIds: string[];
   categoryIds: string[];
+}
+
+export interface SongFilter {
+  /** Part of the name of a song or of one of its artists. */
+  q?: string | undefined;
+  limit?: number | undefined;
+  offset?: number | undefined;
+}
+
+/** Case and accents do not count. Compares every row, which is fine for thousands. */
+function matches(q: string) {
+  const text = foldText(q);
+  return sql<boolean>`(
+    instr(fold_text(songs.name), ${text}) > 0
+    OR EXISTS (SELECT 1 FROM song_artists JOIN artists ON artists.id = song_artists.artist_id
+               WHERE song_artists.song_id = songs.id AND instr(fold_text(artists.name), ${text}) > 0)
+  )`;
 }
 
 /** In the order they were added, which is how the app shows them. */
@@ -69,8 +87,25 @@ export class CatalogRepository {
     return rows.map((row) => ({ ...row, songIds: JSON.parse(row.songIds) as string[] }));
   }
 
-  songs(): Promise<Song[]> {
-    return readSongs(this.selectSongs().orderBy(byInsertion));
+  songs({ q, limit, offset }: SongFilter = {}): Promise<Song[]> {
+    return readSongs(
+      this.selectSongs()
+        .$if(q !== undefined, (query) => query.where(matches(q ?? "")))
+        .orderBy(byInsertion)
+        // SQLite has no OFFSET without LIMIT; a negative one means no limit.
+        .limit(limit ?? -1)
+        .offset(offset ?? 0),
+    );
+  }
+
+  /** How many songs there are, or how many match [q]. */
+  async countSongs(q?: string): Promise<number> {
+    const { total } = await this.db
+      .selectFrom("songs")
+      .select((eb) => eb.fn.countAll<number>().as("total"))
+      .$if(q !== undefined, (query) => query.where(matches(q ?? "")))
+      .executeTakeFirstOrThrow();
+    return total;
   }
 
   songsByArtist(artistId: string): Promise<Song[]> {

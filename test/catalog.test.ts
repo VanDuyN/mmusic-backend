@@ -20,7 +20,7 @@ describe("catalogue lists", () => {
 
   it("returns empty lists for an empty database", async () => {
     const { app } = await createTestApp();
-    await request(app).get("/getAllSong").expect(200, { status: true, success: [] });
+    await request(app).get("/getAllSong").expect(200, { status: true, success: [], total: 0 });
   });
 
   it("uses the field names the app parses", async () => {
@@ -44,6 +44,64 @@ describe("catalogue lists", () => {
       idAtrist: "artist-hai-dang",
       song: ["song-01", "song-02", "song-03"],
     });
+  });
+});
+
+describe("songs by page and by text", () => {
+  async function get(query: Record<string, string>) {
+    const { app } = await createSeededApp();
+    return request(app).get("/getAllSong").query(query);
+  }
+
+  it("walks through all songs, each once", async () => {
+    const { app } = await createSeededApp();
+    const seen: string[] = [];
+    for (let offset = 0; offset < songs.length; offset += 5) {
+      const res = await request(app).get("/getAllSong").query({ limit: 5, offset }).expect(200);
+      expect(res.body.total).toBe(songs.length);
+      seen.push(...ids(res.body.success));
+    }
+    expect(seen).toEqual(songs.map((song) => song.id));
+  });
+
+  it("skips without a limit, and is empty past the end", async () => {
+    expect(ids((await get({ offset: "2" })).body.success)).toEqual(
+      songs.slice(2).map((song) => song.id),
+    );
+    const past = await get({ offset: "9999" });
+    expect(past.body).toEqual({ status: true, success: [], total: songs.length });
+  });
+
+  it("finds a song without case or accents", async () => {
+    const res = await get({ q: "DUONG ve ngon" });
+    expect(ids(res.body.success)).toEqual(["song-02"]);
+    expect(res.body.total).toBe(1);
+  });
+
+  it("finds the songs of an artist, and counts beyond the page", async () => {
+    const expected = songs.filter((song) => song.artistIds.includes("artist-may-ha"));
+    const res = await get({ q: "mây hạ", limit: "1" });
+    expect(ids(res.body.success)).toEqual([expected[0]?.id]);
+    expect(res.body.total).toBe(expected.length);
+  });
+
+  it("takes wildcards and quotes literally", async () => {
+    for (const q of ["%", "_", "' OR 1=1 --"]) {
+      expect((await get({ q })).body, q).toEqual({ status: true, success: [], total: 0 });
+    }
+  });
+
+  it.each<Record<string, string>>([
+    { limit: "0" },
+    { limit: "501" },
+    { limit: "x" },
+    { limit: "" },
+    { offset: "-1" },
+    { q: " " },
+  ])("answers 400 to %o", async (query) => {
+    const res = await get(query);
+    expect(res.status).toBe(400);
+    expect(res.body.errors[0].field).toBe(Object.keys(query)[0]);
   });
 });
 

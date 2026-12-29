@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `/getAllSong` takes `limit`, `offset` and `q`, and answers with `total`.
+
 ## 1.0.0 (2026-12-30)
 
 The first version, written for the MMusic app.

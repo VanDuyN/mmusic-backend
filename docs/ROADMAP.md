@@ -40,8 +40,8 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 
 | Thiếu gì | Vì sao cần | Trạng thái |
 |---|---|---|
-| Phân trang danh sách bài hát | Danh mục lớn không nên trả một lần | chưa làm |
-| Tìm kiếm phía máy chủ | App đang tìm trên danh sách đã tải hết | chưa làm |
+| Phân trang danh sách bài hát | Danh mục lớn không nên trả một lần | xong, `feat/song-search-and-pages` |
+| Tìm kiếm phía máy chủ | App đang tìm trên danh sách đã tải hết | xong, `feat/song-search-and-pages` |
 
 ## Trải nghiệm
 
