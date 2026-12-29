@@ -1,4 +1,4 @@
-import type { Operation } from "../../lib/openapi.js";
+import { type Operation, okSchema } from "../../lib/openapi.js";
 import {
   albumsResponse,
   artistResponse,
@@ -68,5 +68,14 @@ export const catalogOperations: Operation[] = [
     summary: "Songs by id, in the order asked for; unknown ids are skipped",
     body: idsBodySchema,
     response: songsResponse,
+  },
+  {
+    method: "post",
+    path: "/countPlay",
+    tag,
+    summary: "Count that a song was listened to; needs no account",
+    body: idBodySchema,
+    response: okSchema,
+    errors: { 404: "There is no such song" },
   },
 ];

@@ -14,6 +14,8 @@ export type Category = Artist;
 export interface Album extends Artist {
   artistId: string;
   songIds: string[];
+  /** How often its songs were listened to. */
+  plays: number;
 }
 
 export interface Song {
@@ -84,6 +86,11 @@ export class CatalogRepository {
         sql<string>`(SELECT json_group_array(song_id ORDER BY position)
                      FROM album_songs WHERE album_id = albums.id)`.as("songIds"),
       )
+      .select(
+        sql<number>`(SELECT coalesce(sum(songs.plays), 0)
+                     FROM album_songs JOIN songs ON songs.id = album_songs.song_id
+                     WHERE album_id = albums.id)`.as("plays"),
+      )
       .orderBy(byInsertion)
       .execute();
     return rows.map((row) => ({ ...row, songIds: JSON.parse(row.songIds) as string[] }));
@@ -136,6 +143,16 @@ export class CatalogRepository {
     const songs = await readSongs(this.selectSongs().where("id", "in", ids));
     const byId = new Map(songs.map((song) => [song.id, song]));
     return ids.flatMap((id) => byId.get(id) ?? []);
+  }
+
+  /** Returns false when there is no such song. */
+  async addPlay(id: string): Promise<boolean> {
+    const { numUpdatedRows } = await this.db
+      .updateTable("songs")
+      .set((eb) => ({ plays: eb("plays", "+", 1) }))
+      .where("id", "=", id)
+      .executeTakeFirst();
+    return numUpdatedRows > 0n;
   }
 
   async songExists(id: string): Promise<boolean> {

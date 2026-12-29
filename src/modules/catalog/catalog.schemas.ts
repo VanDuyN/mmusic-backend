@@ -26,6 +26,7 @@ const artist = z.object({ _id: z.string(), name: z.string(), title: z.string(), 
 const album = artist.extend({
   song: z.array(z.string()).describe("Ids of the songs, in album order"),
   idAtrist: z.string(),
+  plays: z.number().int().describe("How often its songs were listened to"),
 });
 
 const song = z.object({

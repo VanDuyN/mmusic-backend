@@ -13,5 +13,6 @@ export function catalogRoutes(catalog: CatalogService): Router {
     .post("/getArtistById", controller.artist)
     .post("/getSongByIdArtist", controller.songsByArtist)
     .post("/getSongByIdCategory", controller.songsByCategory)
-    .post("/getSongByIds", controller.songsByIds);
+    .post("/getSongByIds", controller.songsByIds)
+    .post("/countPlay", controller.countPlay);
 }

@@ -35,6 +35,10 @@ export function catalogController(catalog: CatalogService) {
       const songs = await catalog.songsByIds(idsBodySchema.parse(req.body).ids);
       res.json({ status: true, success: songs.map(songJson) });
     },
+    countPlay: async (req, res) => {
+      await catalog.countPlay(idBodySchema.parse(req.body).id);
+      res.json({ status: true });
+    },
   } satisfies Record<string, RequestHandler>;
 }
 
@@ -46,7 +50,12 @@ function artistJson({ id, name, title, image }: Artist) {
 }
 
 function albumJson(album: Album) {
-  return { ...artistJson(album), song: album.songIds, idAtrist: album.artistId };
+  return {
+    ...artistJson(album),
+    song: album.songIds,
+    idAtrist: album.artistId,
+    plays: album.plays,
+  };
 }
 
 function songJson(song: Song) {

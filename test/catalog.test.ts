@@ -1,6 +1,8 @@
+import type { Express } from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { albums, artists, categories, songs } from "../src/seed/catalog.js";
+import { seed } from "../src/seed/seed.js";
 import { createSeededApp, createTestApp } from "./helpers.js";
 
 const ids = (rows: { _id: string }[]) => rows.map((row) => row._id);
@@ -44,6 +46,37 @@ describe("catalogue lists", () => {
       idAtrist: "artist-hai-dang",
       song: ["song-01", "song-02", "song-03"],
     });
+  });
+});
+
+describe("counting plays", () => {
+  const plays = async (app: Express) => {
+    const res = await request(app).get("/getAllAlbum").expect(200);
+    return Object.fromEntries(
+      res.body.success.map((album: { _id: string; plays: number }) => [album._id, album.plays]),
+    );
+  };
+
+  it("adds up the plays of the songs of an album", async () => {
+    const { app, db } = await createSeededApp();
+    const [first, second] = albums;
+    if (!first || !second) throw new Error("The demo has two albums");
+    expect((await plays(app))[first.id]).toBe(0);
+
+    for (const id of [first.songIds[0], first.songIds[0], first.songIds[1]]) {
+      await request(app).post("/countPlay").send({ id }).expect(200, { status: true });
+    }
+    expect(await plays(app)).toMatchObject({ [first.id]: 3, [second.id]: 0 });
+
+    // Loading the catalogue again does not start from zero.
+    await seed(db, { demoAccount: null });
+    expect((await plays(app))[first.id]).toBe(3);
+  });
+
+  it("refuses unknown songs", async () => {
+    const { app } = await createSeededApp();
+    await request(app).post("/countPlay").send({ id: "nope" }).expect(404);
+    await request(app).post("/countPlay").send({}).expect(400);
   });
 });
 
