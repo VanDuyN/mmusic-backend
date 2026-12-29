@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { loadConfig, loadEnvFile } from "./config.js";
 import { openDatabase } from "./db/database.js";
 import { createLogger } from "./lib/logger.js";
+import { stopServer } from "./lib/stop-server.js";
 import { hasCatalog, seed } from "./seed/seed.js";
 
 loadEnvFile();
@@ -29,12 +30,16 @@ const server = createApp({ config, db, logger }).listen(
   },
 );
 
-function shutdown(): void {
-  server.close(() => {
-    void db.destroy().finally(() => process.exit(0));
-  });
-  // Audio streams can stay open for minutes; do not let them hold up a restart.
-  server.closeAllConnections();
+let stopping = false;
+
+async function shutdown(): Promise<void> {
+  // The terminal and npm can both pass on the same Ctrl+C.
+  if (stopping) return;
+  stopping = true;
+  // Less than the ten seconds Docker waits before it kills the process.
+  await stopServer(server, 5000);
+  await db.destroy();
+  process.exit(0);
 }
 
 process.on("SIGINT", shutdown);

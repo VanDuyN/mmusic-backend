@@ -34,5 +34,7 @@ describe("config", () => {
 
   it("rejects values it cannot use", async () => {
     expect(() => loadConfig({ JWT_EXPIRES_IN: "soon" })).toThrow(/JWT_EXPIRES_IN|7d/);
+    expect(() => loadConfig({ JWT_EXPIRES_IN: "0d" })).toThrow(/JWT_EXPIRES_IN|7d/);
+    expect(() => loadConfig({ MEDIA_PATH: "/no/such/folder" })).toThrow(/no such folder/);
   });
 });

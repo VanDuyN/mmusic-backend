@@ -103,6 +103,14 @@ describe("songs by page and by text", () => {
     expect(res.status).toBe(400);
     expect(res.body.errors[0].field).toBe(Object.keys(query)[0]);
   });
+
+  it("finds nothing for accents without a letter", async () => {
+    const res = await request((await createSeededApp()).app)
+      .get("/getAllSong")
+      .query({ q: "\u0301" })
+      .expect(200);
+    expect(res.body).toMatchObject({ success: [], total: 0 });
+  });
 });
 
 describe("lookups", () => {

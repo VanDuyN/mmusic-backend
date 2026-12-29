@@ -11,14 +11,17 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32).optional(),
   JWT_EXPIRES_IN: z
     .string()
-    .regex(/^\d+[smhd]$/, "use a number followed by s, m, h or d, for example 7d")
+    .regex(/^[1-9]\d*[smhd]$/, "use a number above 0 followed by s, m, h or d, for example 7d")
     .default("7d"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "silent"]).optional(),
   API_LIMIT: z.coerce.number().int().min(1).default(300),
   LOGIN_FAILURE_LIMIT: z.coerce.number().int().min(1).default(10),
   REGISTER_LIMIT: z.coerce.number().int().min(1).default(10),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
-  MEDIA_PATH: z.string().min(1).optional(),
+  MEDIA_PATH: z
+    .string()
+    .refine((path) => existsSync(path), "there is no such folder")
+    .optional(),
   SEED_ON_START: z.enum(["true", "false"]).optional(),
   DEMO_EMAIL: z.email().toLowerCase().optional(),
   DEMO_PASSWORD: z.string().min(8).optional(),
@@ -49,6 +52,9 @@ export interface Config {
   demoAccount: { email: string; password: string } | null;
   corsOrigins: string[];
 }
+
+/** The demo catalogue's files, and the picture every new account starts with. */
+export const bundledMediaPath = join(import.meta.dirname, "..", "public");
 
 const SECONDS = { s: 1, m: 60, h: 3600, d: 86_400 } as const;
 
@@ -86,7 +92,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     loginFailureLimit: env.LOGIN_FAILURE_LIMIT,
     registerLimit: env.REGISTER_LIMIT,
     trustProxyHops: env.TRUST_PROXY_HOPS,
-    mediaPath: resolve(env.MEDIA_PATH ?? join(import.meta.dirname, "..", "public")),
+    mediaPath: resolve(env.MEDIA_PATH ?? bundledMediaPath),
     seedOnStart: env.SEED_ON_START ? env.SEED_ON_START === "true" : env.NODE_ENV === "development",
     demoAccount,
     corsOrigins: env.CORS_ORIGINS.split(",")

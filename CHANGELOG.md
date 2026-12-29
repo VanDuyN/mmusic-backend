@@ -14,6 +14,14 @@
   favourite and playlist for each song.
 - When another process keeps the database locked, the answer is 503 after a
   second, not 500 after five during which nobody was served.
+- Stopping the server lets requests in progress finish.
+- With `MEDIA_PATH` set, new accounts have their picture again.
+- A failed `/health` is logged.
+- A failed request for a file is answered as JSON and not cached.
+- `JWT_EXPIRES_IN=0d` and a `MEDIA_PATH` that does not exist stop the server at
+  start.
+- Searching for accents alone finds nothing instead of everything.
+- The oldest supported Node is 22.16, not 22.13.
 
 ## 1.0.0 (2026-12-30)
 
