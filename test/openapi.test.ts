@@ -33,6 +33,11 @@ describe("the API document", () => {
     const { auth, email } = await signUp(app, account);
     const { body } = await request(app).get("/getAllSong");
     const song = body.success[0];
+    const created = await request(app)
+      .post("/createPlaylist")
+      .set(auth)
+      .send({ email, name: "Running" });
+    const playlist = created.body.success;
     const samples: Record<string, object> = {
       "/register": { ...account, email: "new@example.com" },
       "/login": account,
@@ -51,6 +56,12 @@ describe("the API document", () => {
       "/checkFavourite": { id: song._id, email },
       "/addFavourite": { id: song._id, email },
       "/deleteFavourite": { id: song._id, email },
+      "/getAllPlaylist": { email },
+      "/createPlaylist": { email, name: "Evening" },
+      "/renamePlaylist": { email, id: playlist._id, name: "Morning" },
+      "/addSongToPlaylist": { email, id: playlist._id, songId: song._id },
+      "/removeSongFromPlaylist": { email, id: playlist._id, songId: song._id },
+      "/deletePlaylist": { email, id: playlist._id },
     };
     const send = ({ method, path }: Operation) =>
       request(app)[method](path).set(auth).send(samples[path]);

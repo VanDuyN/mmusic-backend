@@ -1,0 +1,45 @@
+import type { RequestHandler } from "express";
+import { requireOwnEmail } from "../auth/auth.middleware.js";
+import { emailBodySchema } from "../auth/auth.schemas.js";
+import {
+  createPlaylistSchema,
+  playlistBodySchema,
+  playlistSongSchema,
+  renamePlaylistSchema,
+} from "./playlists.schemas.js";
+import type { PlaylistsService } from "./playlists.service.js";
+
+export function playlistsController(playlists: PlaylistsService) {
+  return {
+    list: async (req, res) => {
+      const user = requireOwnEmail(req, emailBodySchema.parse(req.body).email);
+      res.json({ status: true, success: await playlists.list(user.id) });
+    },
+    create: async (req, res) => {
+      const { email, name } = createPlaylistSchema.parse(req.body);
+      const user = requireOwnEmail(req, email);
+      res.status(201).json({ status: true, success: await playlists.create(user.id, name) });
+    },
+    rename: async (req, res) => {
+      const { email, id, name } = renamePlaylistSchema.parse(req.body);
+      const user = requireOwnEmail(req, email);
+      res.json({ status: true, success: await playlists.rename(user.id, id, name) });
+    },
+    remove: async (req, res) => {
+      const { email, id } = playlistBodySchema.parse(req.body);
+      const user = requireOwnEmail(req, email);
+      await playlists.remove(user.id, id);
+      res.json({ status: true });
+    },
+    addSong: async (req, res) => {
+      const { email, id, songId } = playlistSongSchema.parse(req.body);
+      const user = requireOwnEmail(req, email);
+      res.json({ status: true, success: await playlists.addSong(user.id, id, songId) });
+    },
+    removeSong: async (req, res) => {
+      const { email, id, songId } = playlistSongSchema.parse(req.body);
+      const user = requireOwnEmail(req, email);
+      res.json({ status: true, success: await playlists.removeSong(user.id, id, songId) });
+    },
+  } satisfies Record<string, RequestHandler>;
+}

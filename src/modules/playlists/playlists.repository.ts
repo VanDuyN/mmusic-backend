@@ -1,0 +1,131 @@
+import { randomUUID } from "node:crypto";
+import { sql } from "kysely";
+import type { Database } from "../../db/database.js";
+
+export interface Playlist {
+  _id: string;
+  name: string;
+  songs: string[];
+}
+
+/** Every call names the owner, so nobody reaches the playlists of another. */
+export class PlaylistsRepository {
+  constructor(private readonly db: Database) {}
+
+  /** The newest first. */
+  async all(userId: string): Promise<Playlist[]> {
+    const playlists = await this.db
+      .selectFrom("playlists")
+      .select(["id", "name"])
+      .where("user_id", "=", userId)
+      .orderBy("created_at", "desc")
+      .execute();
+    const songs = await this.db
+      .selectFrom("playlist_songs")
+      .innerJoin("playlists", "playlists.id", "playlist_songs.playlist_id")
+      .select(["playlist_id", "song_id"])
+      .where("user_id", "=", userId)
+      .orderBy("position")
+      .execute();
+    const byPlaylist = Map.groupBy(songs, (row) => row.playlist_id);
+    return playlists.map(({ id, name }) => ({
+      _id: id,
+      name,
+      songs: (byPlaylist.get(id) ?? []).map((row) => row.song_id),
+    }));
+  }
+
+  async one(userId: string, id: string): Promise<Playlist | undefined> {
+    const playlist = await this.db
+      .selectFrom("playlists")
+      .select(["id", "name"])
+      .where("id", "=", id)
+      .where("user_id", "=", userId)
+      .executeTakeFirst();
+    if (!playlist) return undefined;
+    const songs = await this.db
+      .selectFrom("playlist_songs")
+      .select("song_id")
+      .where("playlist_id", "=", id)
+      .orderBy("position")
+      .execute();
+    return { _id: id, name: playlist.name, songs: songs.map((row) => row.song_id) };
+  }
+
+  /** Returns undefined when the user already has `limit` playlists. */
+  async create(userId: string, name: string, limit: number): Promise<Playlist | undefined> {
+    const id = randomUUID();
+    const row = await this.db
+      .insertInto("playlists")
+      .columns(["id", "user_id", "name", "created_at"])
+      .expression((eb) =>
+        eb
+          .selectFrom("playlists")
+          .select([
+            sql<string>`${id}`.as("id"),
+            sql<string>`${userId}`.as("user_id"),
+            sql<string>`${name}`.as("name"),
+            // Later than the newest one: the list is ordered by it.
+            sql<number>`max(${Date.now()}, coalesce(max(created_at), 0) + 1)`.as("created_at"),
+          ])
+          .where("user_id", "=", userId)
+          .having((having) => having(having.fn.countAll<number>(), "<", limit)),
+      )
+      .returning("id")
+      .executeTakeFirst();
+    return row && { _id: id, name, songs: [] };
+  }
+
+  async rename(userId: string, id: string, name: string): Promise<void> {
+    await this.db
+      .updateTable("playlists")
+      .set({ name })
+      .where("id", "=", id)
+      .where("user_id", "=", userId)
+      .execute();
+  }
+
+  async remove(userId: string, id: string): Promise<void> {
+    await this.db
+      .deleteFrom("playlists")
+      .where("id", "=", id)
+      .where("user_id", "=", userId)
+      .execute();
+  }
+
+  /** Puts the song last. A song that is in the playlist stays where it is. */
+  async addSong(userId: string, id: string, songId: string): Promise<void> {
+    await this.db
+      .insertInto("playlist_songs")
+      .columns(["playlist_id", "song_id", "position"])
+      .expression((eb) =>
+        eb
+          .selectFrom("playlists")
+          .select([
+            "playlists.id",
+            sql<string>`${songId}`.as("song_id"),
+            sql<number>`(
+              SELECT coalesce(max(position), 0) + 1 FROM playlist_songs WHERE playlist_id = ${id}
+            )`.as("position"),
+          ])
+          .where("playlists.id", "=", id)
+          .where("user_id", "=", userId),
+      )
+      .onConflict((conflict) => conflict.doNothing())
+      .execute();
+  }
+
+  async removeSong(userId: string, id: string, songId: string): Promise<void> {
+    await this.db
+      .deleteFrom("playlist_songs")
+      .where("song_id", "=", songId)
+      .where("playlist_id", "in", (eb) =>
+        eb
+          .selectFrom("playlists")
+          .select("playlists.id")
+          .where("playlists.id", "=", id)
+          .where("user_id", "=", userId),
+      )
+      .execute();
+  }
+}

@@ -47,7 +47,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 
 | Thiếu gì | Vì sao cần | Trạng thái |
 |---|---|---|
-| Danh sách phát của người dùng | App có mục thư viện nhưng chưa có API | chưa làm |
+| Danh sách phát của người dùng | App có mục thư viện nhưng chưa có API | xong, `feat/playlists` |
 | Đổi tên, đổi mật khẩu | Hồ sơ hiện chỉ xem được | xong, `feat/account-and-sessions` |
 | Nhập nhạc thật từ file JSON | Dữ liệu mẫu chỉ là tiếng tổng hợp | chưa làm |
 
