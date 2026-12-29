@@ -2,6 +2,8 @@ import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import { sql } from "kysely";
+import swaggerUi from "swagger-ui-express";
+import { apiDocument } from "./api-document.js";
 import type { Config } from "./config.js";
 import type { Database } from "./db/database.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
@@ -26,7 +28,14 @@ export function createApp({ config, db }: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxyHops);
-  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+      // Would send the /docs page to https for its own files, also where the
+      // server is reached over plain http on a local network.
+      contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+    }),
+  );
   if (config.corsOrigins.length > 0) app.use(cors({ origin: config.corsOrigins }));
   app.use(express.json({ limit: "100kb" }));
 
@@ -34,6 +43,9 @@ export function createApp({ config, db }: AppDependencies): Express {
     await sql`SELECT 1`.execute(db);
     res.json({ status: true });
   });
+
+  app.get("/openapi.json", (_req, res) => void res.json(apiDocument));
+  app.use("/docs", swaggerUi.serve, swaggerUi.setup(apiDocument));
 
   // Songs seek with Range requests, which express.static answers.
   app.use(express.static(config.mediaPath, { index: false, redirect: false, maxAge: "1h" }));

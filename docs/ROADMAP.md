@@ -16,7 +16,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Thiếu gì | Vì sao cần | Trạng thái |
 |---|---|---|
 | Kysely và migration có phiên bản | Câu truy vấn được trình biên dịch kiểm | xong, `refactor/kysely` |
-| OpenAPI sinh từ schema, trang `/docs` | Tài liệu không lệch mã | chưa làm |
+| OpenAPI sinh từ schema, trang `/docs` | Tài liệu không lệch mã | xong, `feat/openapi-docs` |
 | Log có cấu trúc, mã yêu cầu | Lần được một lỗi khi chạy thật | chưa làm |
 
 ## Bảo mật

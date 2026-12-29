@@ -26,3 +26,15 @@ export const loginSchema = z.object({
 });
 
 export const emailBodySchema = z.object({ email: emailSchema });
+
+export const tokenResponse = z.object({ status: z.literal(true), token: z.string() });
+
+export const profileResponse = z.object({
+  status: z.literal(true),
+  data: z.object({
+    _id: z.string(),
+    name: z.string(),
+    email: z.string(),
+    image: z.string().describe("Path on this server, or empty"),
+  }),
+});
