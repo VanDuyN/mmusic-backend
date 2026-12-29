@@ -1,7 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.js";
-import { createTestApp } from "./helpers.js";
+import { createSeededApp, createTestApp } from "./helpers.js";
 
 describe("app", () => {
   it("answers the health check", async () => {
@@ -20,6 +20,23 @@ describe("app", () => {
       .send("{oops")
       .expect(400);
     expect(broken.body.success).toBe("Request body is not valid JSON");
+  });
+
+  it("compresses lists but not the media", async () => {
+    const { app } = await createSeededApp();
+    const accept = { "Accept-Encoding": "gzip" };
+    const list = await request(app).get("/getAllSong").set(accept).expect(200);
+    expect(list.headers["content-encoding"]).toBe("gzip");
+    expect(list.body.success.length).toBeGreaterThan(0);
+
+    const plain = await request(app).get("/getAllSong").set("Accept-Encoding", "identity");
+    expect(plain.headers["content-encoding"]).toBeUndefined();
+    expect(plain.body).toEqual(list.body);
+
+    const part = { ...accept, Range: "bytes=0-99" };
+    const song = await request(app).get("/audio/song-01.mp3").set(part).expect(206);
+    expect(song.headers["content-encoding"]).toBeUndefined();
+    expect(song.headers["content-length"]).toBe("100");
   });
 
   it("counts malformed bodies and the documentation as requests", async () => {

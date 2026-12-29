@@ -1,3 +1,4 @@
+import compression from "compression";
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
@@ -61,6 +62,9 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
 
   app.use(apiLimiter(config.apiLimit));
   app.use(express.json({ limit: "100kb" }));
+  // After the media: sound and pictures are compressed already, and a Range
+  // counts the bytes of the file itself.
+  app.use(compression());
 
   app.get("/openapi.json", (_req, res) => void res.json(apiDocument));
   app.use("/docs", swaggerUi.serve, swaggerUi.setup(apiDocument));
