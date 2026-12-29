@@ -1,0 +1,44 @@
+import type { ErrorRequestHandler, RequestHandler } from "express";
+import { ZodError } from "zod";
+import { HttpError } from "../lib/http-error.js";
+
+/**
+ * Every failure has the same shape: `{ status: false, success: "<message>" }`.
+ * The odd field name is what the MMusic app has always read the message from.
+ */
+export const notFound: RequestHandler = (req, res) => {
+  res.status(404).json({ status: false, success: `No route for ${req.method} ${req.path}` });
+};
+
+export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  if (error instanceof HttpError) {
+    res.status(error.status).json({ status: false, success: error.message });
+    return;
+  }
+  if (error instanceof ZodError) {
+    const issues = error.issues.map((issue) => ({
+      field: issue.path.join("."),
+      message: issue.message,
+    }));
+    res.status(400).json({
+      status: false,
+      success: issues[0]?.message ?? "Invalid request",
+      errors: issues,
+    });
+    return;
+  }
+
+  // body-parser and express.static raise errors that already carry a client status.
+  const status = typeof error?.status === "number" ? error.status : 500;
+  if (status >= 400 && status < 500) {
+    const message =
+      error.type === "entity.parse.failed" ? "Request body is not valid JSON" : error.message;
+    res.status(status).json({ status: false, success: message });
+    return;
+  }
+
+  console.error(error);
+  res.status(500).json({ status: false, success: "Internal server error" });
+};
