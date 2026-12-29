@@ -6,6 +6,15 @@
 
 - `/getAllSong` takes `limit`, `offset` and `q`, and answers with `total`.
 
+### Fixed
+
+- An upgrade of the database that is interrupted leaves it as it was. Before,
+  the server could refuse to start afterwards.
+- Removing songs with `catalogue:import --replace` no longer reads every
+  favourite and playlist for each song.
+- When another process keeps the database locked, the answer is 503 after a
+  second, not 500 after five during which nobody was served.
+
 ## 1.0.0 (2026-12-30)
 
 The first version, written for the MMusic app.

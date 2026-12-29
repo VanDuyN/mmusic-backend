@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { ZodError } from "zod";
+import { isBusy } from "../lib/database-busy.js";
 import { HttpError } from "../lib/http-error.js";
 
 /**
@@ -44,5 +45,10 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
 
   // The request log writes it, together with the id of the request.
   res.err = error;
+  if (isBusy(error)) {
+    res.status(503).set("Retry-After", "5");
+    res.json({ status: false, success: "The server is busy, try again in a moment" });
+    return;
+  }
   res.status(500).json({ status: false, success: "Internal server error" });
 };
