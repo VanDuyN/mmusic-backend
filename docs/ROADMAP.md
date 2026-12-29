@@ -8,8 +8,8 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Thiếu gì | Vì sao cần | Trạng thái |
 |---|---|---|
 | Tài liệu kiến trúc, bảng so sánh | Có luật chung trước khi mã phình ra | xong, `docs/architecture` |
-| Controller và service cho `catalog`, `favourites` | Hai module này mỏng hơn `auth`, route gọi thẳng repository | chưa làm |
-| Kiểm thử chặn import sai tầng | Luật không ai kiểm thì sẽ hỏng dần | chưa làm |
+| Controller và service cho `catalog`, `favourites` | Hai module này mỏng hơn `auth`, route gọi thẳng repository | xong, `refactor/module-layers` |
+| Kiểm thử chặn import sai tầng | Luật không ai kiểm thì sẽ hỏng dần | xong, `refactor/module-layers` |
 
 ## Thư viện nền
 

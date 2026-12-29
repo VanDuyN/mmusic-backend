@@ -1,32 +1,29 @@
 import { sql } from "kysely";
 import type { Database } from "../../db/database.js";
 
-// Field names, misspellings included, are the ones the app parses. Changing one
-// here breaks installed copies of the app.
-
-export interface ArtistDto {
-  _id: string;
+export interface Artist {
+  id: string;
   name: string;
   title: string;
   image: string;
 }
 
-export type CategoryDto = ArtistDto;
+export type Category = Artist;
 
-export interface AlbumDto extends ArtistDto {
-  song: string[];
-  idAtrist: string;
+export interface Album extends Artist {
+  artistId: string;
+  songIds: string[];
 }
 
-export interface SongDto {
-  _id: string;
+export interface Song {
+  id: string;
   name: string;
-  idAtrist: string[];
-  idCastegory: string[];
   /** Path of the audio file. */
-  song: string;
+  audio: string;
   image: string;
-  lirics: string;
+  lyrics: string;
+  artistIds: string[];
+  categoryIds: string[];
 }
 
 /** In the order they were added, which is how the app shows them. */
@@ -35,48 +32,48 @@ const byInsertion = sql`rowid`;
 export class CatalogRepository {
   constructor(private readonly db: Database) {}
 
-  artists(): Promise<ArtistDto[]> {
+  artists(): Promise<Artist[]> {
     return this.db
       .selectFrom("artists")
-      .select(["id as _id", "name", "title", "image"])
+      .select(["id", "name", "title", "image"])
       .orderBy(byInsertion)
       .execute();
   }
 
-  artist(id: string): Promise<ArtistDto | undefined> {
+  artist(id: string): Promise<Artist | undefined> {
     return this.db
       .selectFrom("artists")
-      .select(["id as _id", "name", "title", "image"])
+      .select(["id", "name", "title", "image"])
       .where("id", "=", id)
       .executeTakeFirst();
   }
 
-  categories(): Promise<CategoryDto[]> {
+  categories(): Promise<Category[]> {
     return this.db
       .selectFrom("categories")
-      .select(["id as _id", "name", "title", "image"])
+      .select(["id", "name", "title", "image"])
       .orderBy(byInsertion)
       .execute();
   }
 
-  async albums(): Promise<AlbumDto[]> {
+  async albums(): Promise<Album[]> {
     const rows = await this.db
       .selectFrom("albums")
-      .select(["id as _id", "name", "title", "image", "artist_id as idAtrist"])
+      .select(["id", "name", "title", "image", "artist_id as artistId"])
       .select(
         sql<string>`(SELECT json_group_array(song_id ORDER BY position)
-                     FROM album_songs WHERE album_id = albums.id)`.as("song"),
+                     FROM album_songs WHERE album_id = albums.id)`.as("songIds"),
       )
       .orderBy(byInsertion)
       .execute();
-    return rows.map((row) => ({ ...row, song: JSON.parse(row.song) as string[] }));
+    return rows.map((row) => ({ ...row, songIds: JSON.parse(row.songIds) as string[] }));
   }
 
-  songs(): Promise<SongDto[]> {
+  songs(): Promise<Song[]> {
     return readSongs(this.selectSongs().orderBy(byInsertion));
   }
 
-  songsByArtist(artistId: string): Promise<SongDto[]> {
+  songsByArtist(artistId: string): Promise<Song[]> {
     return readSongs(
       this.selectSongs()
         .where("id", "in", (db) =>
@@ -86,7 +83,7 @@ export class CatalogRepository {
     );
   }
 
-  songsByCategory(categoryId: string): Promise<SongDto[]> {
+  songsByCategory(categoryId: string): Promise<Song[]> {
     return readSongs(
       this.selectSongs()
         .where("id", "in", (db) =>
@@ -97,10 +94,10 @@ export class CatalogRepository {
   }
 
   /** Songs in the order they were asked for. Unknown ids are skipped. */
-  async songsByIds(ids: string[]): Promise<SongDto[]> {
+  async songsByIds(ids: string[]): Promise<Song[]> {
     if (ids.length === 0) return [];
     const songs = await readSongs(this.selectSongs().where("id", "in", ids));
-    const byId = new Map(songs.map((song) => [song._id, song]));
+    const byId = new Map(songs.map((song) => [song.id, song]));
     return ids.flatMap((id) => byId.get(id) ?? []);
   }
 
@@ -116,26 +113,26 @@ export class CatalogRepository {
   private selectSongs() {
     return this.db
       .selectFrom("songs")
-      .select(["id as _id", "name", "audio as song", "image", "lyrics as lirics"])
+      .select(["id", "name", "audio", "image", "lyrics"])
       .select([
         sql<string>`(SELECT json_group_array(artist_id ORDER BY position)
-                     FROM song_artists WHERE song_id = songs.id)`.as("idAtrist"),
+                     FROM song_artists WHERE song_id = songs.id)`.as("artistIds"),
         sql<string>`(SELECT json_group_array(category_id ORDER BY position)
-                     FROM song_categories WHERE song_id = songs.id)`.as("idCastegory"),
+                     FROM song_categories WHERE song_id = songs.id)`.as("categoryIds"),
       ]);
   }
 }
 
-type SongRow = Omit<SongDto, "idAtrist" | "idCastegory"> & {
-  idAtrist: string;
-  idCastegory: string;
+type SongRow = Omit<Song, "artistIds" | "categoryIds"> & {
+  artistIds: string;
+  categoryIds: string;
 };
 
 /** SQLite hands the id lists over as JSON text. */
-async function readSongs(query: { execute(): Promise<SongRow[]> }): Promise<SongDto[]> {
+async function readSongs(query: { execute(): Promise<SongRow[]> }): Promise<Song[]> {
   return (await query.execute()).map((row) => ({
     ...row,
-    idAtrist: JSON.parse(row.idAtrist) as string[],
-    idCastegory: JSON.parse(row.idCastegory) as string[],
+    artistIds: JSON.parse(row.artistIds) as string[],
+    categoryIds: JSON.parse(row.categoryIds) as string[],
   }));
 }

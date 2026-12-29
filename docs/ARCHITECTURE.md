@@ -21,7 +21,10 @@ only routes and controllers know Express.
 | Repository | `<m>.repository.ts` | Queries. Returns rows as typed objects | `db` |
 | Shared | `db/`, `lib/`, `middleware/`, `config.ts` | Used by all modules | never a module |
 
-- A module may call another module's **service**, never its repository.
+- A module may use another module's service, schemas and middleware
+  (`auth.middleware.ts` decides who is signed in), never its repository.
+- The misspelt field names the app depends on (`idAtrist`, `lirics`) exist only
+  in the controller that writes them. Inside, the names are correct.
 - Services do not import `express`; nothing outside a repository, a migration
   or `db/` builds a query.
 - `test/architecture.test.ts` fails when an import breaks these rules.

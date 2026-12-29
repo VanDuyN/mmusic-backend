@@ -1,48 +1,17 @@
 import { Router } from "express";
-import { HttpError } from "../../lib/http-error.js";
-import type { CatalogRepository } from "./catalog.repository.js";
-import { idBodySchema, idsBodySchema } from "./catalog.schemas.js";
+import { catalogController } from "./catalog.controller.js";
+import type { CatalogService } from "./catalog.service.js";
 
 /** The catalogue is public: the app lets people browse and listen before they sign in. */
-export function catalogRoutes(catalog: CatalogRepository): Router {
-  const router = Router();
-
-  router.get("/getAllArist", async (_req, res) => {
-    res.json({ status: true, success: await catalog.artists() });
-  });
-  router.get("/getAllCategory", async (_req, res) => {
-    res.json({ status: true, success: await catalog.categories() });
-  });
-  router.get("/getAllAlbum", async (_req, res) => {
-    res.json({ status: true, success: await catalog.albums() });
-  });
-  router.get("/getAllSong", async (_req, res) => {
-    res.json({ status: true, success: await catalog.songs() });
-  });
-
-  router.post("/getArtistById", async (req, res) => {
-    const artist = await catalog.artist(idBodySchema.parse(req.body).id);
-    if (!artist) throw new HttpError(404, "Artist not found");
-    res.json({ status: true, success: artist });
-  });
-  router.post("/getSongByIdArtist", async (req, res) => {
-    res.json({
-      status: true,
-      success: await catalog.songsByArtist(idBodySchema.parse(req.body).id),
-    });
-  });
-  router.post("/getSongByIdCategory", async (req, res) => {
-    res.json({
-      status: true,
-      success: await catalog.songsByCategory(idBodySchema.parse(req.body).id),
-    });
-  });
-  router.post("/getSongByIds", async (req, res) => {
-    res.json({
-      status: true,
-      success: await catalog.songsByIds(idsBodySchema.parse(req.body).ids),
-    });
-  });
-
-  return router;
+export function catalogRoutes(catalog: CatalogService): Router {
+  const controller = catalogController(catalog);
+  return Router()
+    .get("/getAllArist", controller.artists)
+    .get("/getAllCategory", controller.categories)
+    .get("/getAllAlbum", controller.albums)
+    .get("/getAllSong", controller.songs)
+    .post("/getArtistById", controller.artist)
+    .post("/getSongByIdArtist", controller.songsByArtist)
+    .post("/getSongByIdCategory", controller.songsByCategory)
+    .post("/getSongByIds", controller.songsByIds);
 }

@@ -1,0 +1,61 @@
+import type { RequestHandler } from "express";
+import type { Album, Artist, Song } from "./catalog.repository.js";
+import { idBodySchema, idsBodySchema } from "./catalog.schemas.js";
+import type { CatalogService } from "./catalog.service.js";
+
+export function catalogController(catalog: CatalogService) {
+  return {
+    artists: async (_req, res) => {
+      res.json({ status: true, success: (await catalog.artists()).map(artistJson) });
+    },
+    categories: async (_req, res) => {
+      res.json({ status: true, success: (await catalog.categories()).map(artistJson) });
+    },
+    albums: async (_req, res) => {
+      res.json({ status: true, success: (await catalog.albums()).map(albumJson) });
+    },
+    songs: async (_req, res) => {
+      res.json({ status: true, success: (await catalog.songs()).map(songJson) });
+    },
+
+    artist: async (req, res) => {
+      const artist = await catalog.artist(idBodySchema.parse(req.body).id);
+      res.json({ status: true, success: artistJson(artist) });
+    },
+    songsByArtist: async (req, res) => {
+      const songs = await catalog.songsByArtist(idBodySchema.parse(req.body).id);
+      res.json({ status: true, success: songs.map(songJson) });
+    },
+    songsByCategory: async (req, res) => {
+      const songs = await catalog.songsByCategory(idBodySchema.parse(req.body).id);
+      res.json({ status: true, success: songs.map(songJson) });
+    },
+    songsByIds: async (req, res) => {
+      const songs = await catalog.songsByIds(idsBodySchema.parse(req.body).ids);
+      res.json({ status: true, success: songs.map(songJson) });
+    },
+  } satisfies Record<string, RequestHandler>;
+}
+
+// The field names, misspellings included, are the ones the app parses. Changing
+// one here breaks installed copies of the app.
+
+function artistJson({ id, name, title, image }: Artist) {
+  return { _id: id, name, title, image };
+}
+
+function albumJson(album: Album) {
+  return { ...artistJson(album), song: album.songIds, idAtrist: album.artistId };
+}
+
+function songJson(song: Song) {
+  return {
+    _id: song.id,
+    name: song.name,
+    idAtrist: song.artistIds,
+    idCastegory: song.categoryIds,
+    song: song.audio,
+    image: song.image,
+    lirics: song.lyrics,
+  };
+}
