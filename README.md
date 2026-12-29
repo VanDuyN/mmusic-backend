@@ -59,7 +59,7 @@ the requests, so it does not drift from the code.
 
 | Group | Paths |
 |---|---|
-| Account | `/register` `/login` `/logout` `/getDataUser` `/updateName` `/changePassword` `/deleteAccount` |
+| Account | `/register` `/login` `/renewToken` `/logout` `/getDataUser` `/updateName` `/changePassword` `/deleteAccount` |
 | Catalogue | `/getAllArist` `/getAllSong` `/getAllCategory` `/getAllAlbum` `/getArtistById` `/getSongByIdArtist` `/getSongByIdCategory` `/getSongByIds` `/countPlay` |
 | Favourites | `/checkFavourite` `/addFavourite` `/deleteFavourite` `/getAllFavourite` |
 | Playlists | `/getAllPlaylist` `/createPlaylist` `/renamePlaylist` `/addSongToPlaylist` `/removeSongFromPlaylist` `/moveSongInPlaylist` `/deletePlaylist` |

@@ -28,6 +28,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Giới hạn chung cho mọi đường dẫn | Một máy có thể gọi dồn dập | xong, `feat/structured-logging` |
 | Thu hồi token khi đăng xuất hoặc đổi mật khẩu | Token lộ còn dùng được tới khi hết hạn | xong, `feat/account-and-sessions` |
 | Xóa tài khoản | Hai kho ứng dụng bắt buộc | xong, `feat/delete-account` |
+| Gia hạn phiên đăng nhập | Dùng app hằng ngày vẫn bị đăng xuất sau 7 ngày | xong, `feat/renew-token` |
 | Xác minh email, quên mật khẩu | Cần dịch vụ gửi thư | chưa làm: chủ dự án phải chọn dịch vụ |
 
 ## Kiểm thử

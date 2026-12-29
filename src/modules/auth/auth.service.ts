@@ -31,8 +31,8 @@ export class AuthService {
   async login(email: string, password: string): Promise<string> {
     const user = await this.users.findByEmail(email);
     const matches = await verifyPassword(password, user?.passwordHash ?? (await this.decoyHash));
-    const expiresAt = Date.now() + this.config.jwtExpiresInSeconds * 1000;
-    const sessionId = user && matches ? await this.sessions.create(user, expiresAt) : undefined;
+    const sessionId =
+      user && matches ? await this.sessions.create(user, this.newExpiry()) : undefined;
     if (!sessionId) throw new HttpError(401, "Incorrect email or password");
     return signToken({ sessionId, email }, this.config);
   }
@@ -43,6 +43,21 @@ export class AuthService {
     if (!claims) return undefined;
     const user = await this.sessions.userOf(claims.sessionId);
     return user && { id: claims.sessionId, user };
+  }
+
+  /**
+   * A token that lasts the full time again, for the same session. The one it
+   * replaces works until it expires, so an answer that gets lost costs nothing.
+   */
+  async renew({ id, user }: Session): Promise<string> {
+    if (!(await this.sessions.extend(id, this.newExpiry()))) {
+      throw new HttpError(401, "Sign in to continue");
+    }
+    return signToken({ sessionId: id, email: user.email }, this.config);
+  }
+
+  private newExpiry(): number {
+    return Date.now() + this.config.jwtExpiresInSeconds * 1000;
   }
 
   /** Ends this sign-in only; other devices stay signed in. */

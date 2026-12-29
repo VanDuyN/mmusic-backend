@@ -35,6 +35,14 @@ export const authOperations: Operation[] = [
   },
   {
     method: "post",
+    path: "/renewToken",
+    tag,
+    summary: "A token that lasts the full time again, for the same session",
+    needsAuth: true,
+    response: tokenResponse,
+  },
+  {
+    method: "post",
     path: "/getDataUser",
     tag,
     summary: "The profile of the logged-in user",

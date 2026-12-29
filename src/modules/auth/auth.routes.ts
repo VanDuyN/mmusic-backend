@@ -13,6 +13,7 @@ export function authRoutes(deps: {
   return Router()
     .post("/register", deps.registerLimiter, controller.register)
     .post("/login", deps.loginLimiter, controller.login)
+    .post("/renewToken", deps.requireAuth, controller.renewToken)
     .post("/getDataUser", deps.requireAuth, controller.profile)
     .post("/updateName", deps.requireAuth, controller.rename)
     .post("/changePassword", deps.requireAuth, deps.passwordLimiter, controller.changePassword)
