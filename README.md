@@ -60,9 +60,12 @@ the requests, so it does not drift from the code.
 | Group | Paths |
 |---|---|
 | Account | `/register` `/login` `/logout` `/getDataUser` `/updateName` `/changePassword` `/deleteAccount` |
-| Catalogue | `/getAllArist` `/getAllSong` `/getAllCategory` `/getAllAlbum` `/getArtistById` `/getSongByIdArtist` `/getSongByIdCategory` `/getSongByIds` |
+| Catalogue | `/getAllArist` `/getAllSong` `/getAllCategory` `/getAllAlbum` `/getArtistById` `/getSongByIdArtist` `/getSongByIdCategory` `/getSongByIds` `/countPlay` |
 | Favourites | `/checkFavourite` `/addFavourite` `/deleteFavourite` `/getAllFavourite` |
 | Playlists | `/getAllPlaylist` `/createPlaylist` `/renamePlaylist` `/addSongToPlaylist` `/removeSongFromPlaylist` `/deletePlaylist` |
+
+Listening needs no account, so neither does `/countPlay`: the numbers rank
+albums, they are not proof of how many people listened.
 
 The app existed before this backend, so the paths keep its names, misspellings
 included (`/getAllArist`, `lirics`). The four `/getAll…` paths of the catalogue

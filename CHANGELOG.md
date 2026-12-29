@@ -7,6 +7,7 @@
 - `/getAllSong` takes `limit`, `offset` and `q`, and answers with `total`.
 - `/deleteAccount` removes an account and everything it owns, after asking for
   the password.
+- `/countPlay` counts that a song was listened to, and albums come with `plays`.
 - `npm run database:backup` copies the database while the server is running.
 
 ### Fixed

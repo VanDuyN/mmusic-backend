@@ -14,7 +14,14 @@ export interface Schema {
   sessions: { id: string; user_id: string; expires_at: number };
   artists: Described;
   categories: Described;
-  songs: { id: string; name: string; audio: string; image: string; lyrics: Generated<string> };
+  songs: {
+    id: string;
+    name: string;
+    audio: string;
+    image: string;
+    lyrics: Generated<string>;
+    plays: Generated<number>;
+  };
   albums: Described & { artist_id: string };
   song_artists: { song_id: string; artist_id: string; position: number };
   song_categories: { song_id: string; category_id: string; position: number };

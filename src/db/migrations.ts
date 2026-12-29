@@ -104,6 +104,7 @@ export const migrations: Record<string, Migration> = {
     `CREATE INDEX playlist_songs_by_song ON playlist_songs (song_id)`,
     `CREATE INDEX album_songs_by_song ON album_songs (song_id)`,
   ),
+  "007_plays": statements(`ALTER TABLE songs ADD COLUMN plays INTEGER NOT NULL DEFAULT 0`),
 };
 
 function statements(...ddl: string[]): Migration {

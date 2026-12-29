@@ -49,6 +49,10 @@ export class CatalogService {
     return this.catalog.songsByIds(ids);
   }
 
+  async countPlay(id: string): Promise<void> {
+    if (!(await this.catalog.addPlay(id))) throw new HttpError(404, "Song not found");
+  }
+
   async requireSong(id: string): Promise<void> {
     if (!(await this.catalog.songExists(id))) throw new HttpError(404, "Song not found");
   }

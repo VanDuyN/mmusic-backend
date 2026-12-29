@@ -52,6 +52,7 @@ describe("the API document", () => {
       "/getSongByIdArtist": { id: song.idAtrist[0] },
       "/getSongByIdCategory": { id: song.idCastegory[0] },
       "/getSongByIds": { ids: [song._id] },
+      "/countPlay": { id: "song-01" },
       "/getAllFavourite": { email },
       "/checkFavourite": { id: song._id, email },
       "/addFavourite": { id: song._id, email },
