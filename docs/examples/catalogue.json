@@ -1,0 +1,20 @@
+{
+  "artists": [
+    { "id": "artist-1", "name": "Artist name", "title": "What they do", "image": "images/artists/artist-hai-dang.png" }
+  ],
+  "categories": [{ "id": "category-1", "name": "Acoustic" }],
+  "songs": [
+    {
+      "id": "my-song-1",
+      "name": "Song name",
+      "audio": "audio/song-01.mp3",
+      "image": "images/songs/song-01.png",
+      "lyrics": "First line\nSecond line",
+      "artistIds": ["artist-1"],
+      "categoryIds": ["category-1"]
+    }
+  ],
+  "albums": [
+    { "id": "album-1", "name": "Album name", "title": "Year or genre", "artistId": "artist-1", "songIds": ["my-song-1"] }
+  ]
+}
