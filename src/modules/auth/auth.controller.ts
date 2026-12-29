@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 import { currentSession, requireOwnEmail } from "./auth.middleware.js";
 import {
   changePasswordSchema,
+  deleteAccountSchema,
   emailBodySchema,
   loginSchema,
   registerSchema,
@@ -36,6 +37,13 @@ export function authController(auth: AuthService) {
       const { email, currentPassword, newPassword } = changePasswordSchema.parse(req.body);
       requireOwnEmail(req, email);
       await auth.changePassword(currentSession(req), currentPassword, newPassword);
+      res.json({ status: true });
+    },
+
+    deleteAccount: async (req, res) => {
+      const { email, password } = deleteAccountSchema.parse(req.body);
+      requireOwnEmail(req, email);
+      await auth.deleteAccount(currentSession(req), password);
       res.json({ status: true });
     },
 

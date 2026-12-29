@@ -1,6 +1,6 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createTestApp, signUp } from "./helpers.js";
+import { createSeededApp, createTestApp, signUp } from "./helpers.js";
 
 const account = { name: "Linh", email: "linh@example.com", password: "a long password" };
 const next = "another long password";
@@ -71,6 +71,54 @@ describe("changePassword", () => {
       .set(auth)
       .send({ email, currentPassword: account.password, newPassword: "short" })
       .expect(400);
+  });
+});
+
+describe("deleteAccount", () => {
+  it("removes the account with everything it owns, and nobody else's", async () => {
+    const { app, db } = await createSeededApp();
+    const { auth, email } = await signUp(app, account);
+    const other = await signUp(app, { ...account, email: "other@example.com" });
+    const { id } = await db.selectFrom("songs").select("id").executeTakeFirstOrThrow();
+    for (const owner of [{ auth, email }, other]) {
+      const post = (path: string, body: object) =>
+        request(app)
+          .post(path)
+          .set(owner.auth)
+          .send({ email: owner.email, ...body });
+      await post("/addFavourite", { id }).expect(200);
+      const created = await post("/createPlaylist", { name: "Evening" }).expect(201);
+      await post("/addSongToPlaylist", { id: created.body.success._id, songId: id }).expect(200);
+    }
+
+    await request(app)
+      .post("/deleteAccount")
+      .set(auth)
+      .send({ email, password: account.password })
+      .expect(200);
+    await request(app).post("/getDataUser").set(auth).send({ email }).expect(401);
+    await request(app).post("/login").send(account).expect(401);
+    for (const table of [
+      "users",
+      "sessions",
+      "favourites",
+      "playlists",
+      "playlist_songs",
+    ] as const) {
+      expect(await db.selectFrom(table).selectAll().execute(), table).toHaveLength(1);
+    }
+    // The address is free again.
+    await signUp(app, account);
+  });
+
+  it("asks for the password, and only for the own account", async () => {
+    const { app, auth, email, profile } = await setUp({ loginFailureLimit: 3 });
+    const remove = (body: object) => request(app).post("/deleteAccount").set(auth).send(body);
+    await remove({ email }).expect(400);
+    await remove({ email, password: "a wrong password" }).expect(403);
+    await remove({ email: "other@example.com", password: account.password }).expect(403);
+    await profile(auth).expect(200);
+    await remove({ email, password: account.password }).expect(429);
   });
 });
 
