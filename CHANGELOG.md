@@ -4,6 +4,8 @@
 
 ### Added
 
+- `/renewToken` prolongs a sign-in, so that people who use the app do not have to
+  log in every week.
 - Answers are compressed: the list of 5,000 songs with lyrics goes from 7 MB to
   about 1.2 MB.
 - `/getAllSong` takes `limit`, `offset` and `q`, and answers with `total`.

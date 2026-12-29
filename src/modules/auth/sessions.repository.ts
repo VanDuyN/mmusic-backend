@@ -45,6 +45,17 @@ export class SessionsRepository {
       .executeTakeFirst();
   }
 
+  /** False when the session has ended, also when that was a moment ago. */
+  async extend(id: string, expiresAt: number): Promise<boolean> {
+    const { numUpdatedRows } = await this.db
+      .updateTable("sessions")
+      .set({ expires_at: expiresAt })
+      .where("id", "=", id)
+      .where("expires_at", ">", Date.now())
+      .executeTakeFirst();
+    return numUpdatedRows > 0n;
+  }
+
   async remove(id: string): Promise<void> {
     await this.db.deleteFrom("sessions").where("id", "=", id).execute();
   }

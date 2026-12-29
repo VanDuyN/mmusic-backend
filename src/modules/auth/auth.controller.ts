@@ -23,6 +23,10 @@ export function authController(auth: AuthService) {
       res.json({ status: true, token: await auth.login(email, password) });
     },
 
+    renewToken: async (req, res) => {
+      res.json({ status: true, token: await auth.renew(currentSession(req)) });
+    },
+
     profile: (req, res) => {
       res.json(profileOf(requireOwnEmail(req, emailBodySchema.parse(req.body).email)));
     },

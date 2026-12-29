@@ -142,6 +142,38 @@ describe("updateName", () => {
   });
 });
 
+describe("renewToken", () => {
+  it("prolongs the session, and the old token keeps working", async () => {
+    const { app, db } = await createTestApp();
+    const { auth, email } = await signUp(app);
+    const soon = Date.now() + 60_000;
+    await db.updateTable("sessions").set({ expires_at: soon }).execute();
+
+    const { body } = await request(app).post("/renewToken").set(auth).expect(200);
+    const sessions = await db.selectFrom("sessions").select("expires_at").execute();
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]?.expires_at).toBeGreaterThan(soon + 86_400_000);
+
+    for (const token of [body.token, auth.Authorization.split(" ")[1]]) {
+      await request(app)
+        .post("/getDataUser")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ email })
+        .expect(200);
+    }
+  });
+
+  it("does not bring back a session that has ended", async () => {
+    const { app } = await createTestApp();
+    const { auth } = await signUp(app);
+    const { body } = await request(app).post("/renewToken").set(auth).expect(200);
+    await request(app).post("/logout").set(auth).expect(200);
+    for (const token of [body.token, auth.Authorization.split(" ")[1]]) {
+      await request(app).post("/renewToken").set("Authorization", `Bearer ${token}`).expect(401);
+    }
+  });
+});
+
 it("drops a session once it has expired", async () => {
   const { db, auth, login, profile } = await setUp();
   await db.updateTable("sessions").set({ expires_at: 1 }).execute();
