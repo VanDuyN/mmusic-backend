@@ -22,6 +22,9 @@ import { CatalogService } from "./modules/catalog/catalog.service.js";
 import { FavouritesRepository } from "./modules/favourites/favourites.repository.js";
 import { favouritesRoutes } from "./modules/favourites/favourites.routes.js";
 import { FavouritesService } from "./modules/favourites/favourites.service.js";
+import { PlaylistsRepository } from "./modules/playlists/playlists.repository.js";
+import { playlistsRoutes } from "./modules/playlists/playlists.routes.js";
+import { PlaylistsService } from "./modules/playlists/playlists.service.js";
 
 export interface AppDependencies {
   config: Config;
@@ -62,6 +65,7 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   const auth = new AuthService(new UsersRepository(db), new SessionsRepository(db), config);
   const catalog = new CatalogService(new CatalogRepository(db));
   const favourites = new FavouritesService(new FavouritesRepository(db), catalog);
+  const playlists = new PlaylistsService(new PlaylistsRepository(db), catalog);
   const requireAuth = authenticate(auth);
 
   app.use(
@@ -76,6 +80,7 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   );
   app.use(catalogRoutes(catalog));
   app.use(favouritesRoutes({ favourites, requireAuth }));
+  app.use(playlistsRoutes({ playlists, requireAuth }));
 
   app.use(notFound);
   app.use(errorHandler);

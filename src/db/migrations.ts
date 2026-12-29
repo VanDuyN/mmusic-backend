@@ -83,6 +83,21 @@ export const migrations: Record<string, Migration> = {
      ) STRICT, WITHOUT ROWID`,
     `CREATE INDEX sessions_by_user ON sessions (user_id)`,
   ),
+  "005_playlists": statements(
+    `CREATE TABLE playlists (
+       id         TEXT PRIMARY KEY,
+       user_id    TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+       name       TEXT NOT NULL,
+       created_at INTEGER NOT NULL
+     ) STRICT, WITHOUT ROWID`,
+    `CREATE INDEX playlists_by_user ON playlists (user_id, created_at)`,
+    `CREATE TABLE playlist_songs (
+       playlist_id TEXT NOT NULL REFERENCES playlists (id) ON DELETE CASCADE,
+       song_id     TEXT NOT NULL REFERENCES songs (id) ON DELETE CASCADE,
+       position    INTEGER NOT NULL,
+       PRIMARY KEY (playlist_id, song_id)
+     ) STRICT, WITHOUT ROWID`,
+  ),
 };
 
 function statements(...ddl: string[]): Migration {

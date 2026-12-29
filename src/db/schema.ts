@@ -20,6 +20,8 @@ export interface Schema {
   song_categories: { song_id: string; category_id: string; position: number };
   album_songs: { album_id: string; song_id: string; position: number };
   favourites: { user_id: string; song_id: string; created_at: number };
+  playlists: { id: string; user_id: string; name: string; created_at: number };
+  playlist_songs: { playlist_id: string; song_id: string; position: number };
 }
 
 interface Described {

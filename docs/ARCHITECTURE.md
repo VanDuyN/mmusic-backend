@@ -6,7 +6,7 @@ feature. What is not built yet is listed in [ROADMAP.md](ROADMAP.md).
 ## In one paragraph
 
 A modular monolith: one Express process, split by business module (`auth`,
-`catalog`, `favourites`), and layered inside each module. A request passes
+`catalog`, `favourites`, `playlists`), and layered inside each module. A request passes
 through route, controller, service and repository. Only repositories know SQL,
 only routes and controllers know Express.
 
