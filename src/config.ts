@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 
 const envSchema = z.object({
@@ -62,6 +62,18 @@ function toSeconds(value: string): number {
   return Number(value.slice(0, -1)) * SECONDS[value.slice(-1) as keyof typeof SECONDS];
 }
 
+/** Follows links in the part of the path that exists. */
+function realPath(path: string): string {
+  const full = resolve(path);
+  if (existsSync(full) || dirname(full) === full) return realpathSync(full);
+  return join(realPath(dirname(full)), basename(full));
+}
+
+function isInside(folder: string, path: string): boolean {
+  const way = relative(realPath(folder), realPath(path));
+  return way !== ".." && !way.startsWith(`..${sep}`) && !isAbsolute(way);
+}
+
 /** Reads and validates the environment. Blank values count as "not set". */
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const present = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ""));
@@ -73,6 +85,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const env = parsed.data;
   if (env.NODE_ENV === "production" && !env.JWT_SECRET) {
     throw new Error("JWT_SECRET (at least 32 characters) is required in production");
+  }
+
+  const mediaPath = resolve(env.MEDIA_PATH ?? bundledMediaPath);
+  // Everything in these folders can be downloaded by anyone.
+  if ([mediaPath, bundledMediaPath].some((folder) => isInside(folder, env.DATABASE_PATH))) {
+    throw new Error("DATABASE_PATH is inside the media folder, which is public. Move one of them.");
   }
 
   const demoAccount =
@@ -92,7 +110,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     loginFailureLimit: env.LOGIN_FAILURE_LIMIT,
     registerLimit: env.REGISTER_LIMIT,
     trustProxyHops: env.TRUST_PROXY_HOPS,
-    mediaPath: resolve(env.MEDIA_PATH ?? bundledMediaPath),
+    mediaPath,
     seedOnStart: env.SEED_ON_START ? env.SEED_ON_START === "true" : env.NODE_ENV === "development",
     demoAccount,
     corsOrigins: env.CORS_ORIGINS.split(",")

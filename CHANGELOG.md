@@ -18,6 +18,8 @@
 
 ### Fixed
 
+- The server refuses to start with its database inside the media folder, where
+  anyone could download it.
 - An upgrade of the database that is interrupted leaves it as it was. Before,
   the server could refuse to start afterwards.
 - Removing songs with `catalogue:import --replace` no longer reads every
