@@ -1,3 +1,4 @@
+import { sql } from "kysely";
 import type { Database } from "../../db/database.js";
 
 export class FavouritesRepository {
@@ -16,7 +17,15 @@ export class FavouritesRepository {
   async add(userId: string, songId: string): Promise<void> {
     await this.db
       .insertInto("favourites")
-      .values({ user_id: userId, song_id: songId, created_at: Date.now() })
+      .values({
+        user_id: userId,
+        song_id: songId,
+        // Later than the newest one, also within a millisecond or when the
+        // clock was set back: the list is ordered by it.
+        created_at: sql<number>`max(${Date.now()}, (
+          SELECT coalesce(max(created_at), 0) + 1 FROM favourites WHERE user_id = ${userId}
+        ))`,
+      })
       .onConflict((conflict) => conflict.doNothing())
       .execute();
   }
