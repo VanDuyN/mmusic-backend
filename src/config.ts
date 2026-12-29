@@ -13,7 +13,9 @@ const envSchema = z.object({
     .string()
     .regex(/^\d+[smhd]$/, "use a number followed by s, m, h or d, for example 7d")
     .default("7d"),
-  AUTH_ATTEMPT_LIMIT: z.coerce.number().int().min(1).default(10),
+  LOGIN_FAILURE_LIMIT: z.coerce.number().int().min(1).default(10),
+  REGISTER_LIMIT: z.coerce.number().int().min(1).default(10),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   MEDIA_PATH: z.string().min(1).optional(),
   SEED_ON_START: z.enum(["true", "false"]).optional(),
   DEMO_EMAIL: z.email().toLowerCase().optional(),
@@ -28,8 +30,12 @@ export interface Config {
   databasePath: string;
   jwtSecret: string;
   jwtExpiresInSeconds: number;
-  /** Failed sign-in or sign-up requests allowed per address every 15 minutes. */
-  authAttemptLimit: number;
+  /** Failed sign-ins allowed per address every 15 minutes. */
+  loginFailureLimit: number;
+  /** Sign-up requests, successful or not, allowed per address every hour. */
+  registerLimit: number;
+  /** Reverse proxies in front of the server. 0 ignores X-Forwarded-For. */
+  trustProxyHops: number;
   /** Folder served at the root URL: images/ and audio/. */
   mediaPath: string;
   /** Load the demo catalogue at start when the database has no songs. */
@@ -70,7 +76,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     databasePath: env.DATABASE_PATH,
     jwtSecret: env.JWT_SECRET ?? randomBytes(32).toString("hex"),
     jwtExpiresInSeconds: toSeconds(env.JWT_EXPIRES_IN),
-    authAttemptLimit: env.AUTH_ATTEMPT_LIMIT,
+    loginFailureLimit: env.LOGIN_FAILURE_LIMIT,
+    registerLimit: env.REGISTER_LIMIT,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
     mediaPath: resolve(env.MEDIA_PATH ?? join(import.meta.dirname, "..", "public")),
     seedOnStart: env.SEED_ON_START ? env.SEED_ON_START === "true" : env.NODE_ENV === "development",
     demoAccount,
