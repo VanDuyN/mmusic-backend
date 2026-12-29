@@ -12,6 +12,7 @@ const envSchema = z.object({
     .string()
     .regex(/^\d+[smhd]$/, "use a number followed by s, m, h or d, for example 7d")
     .default("7d"),
+  AUTH_ATTEMPT_LIMIT: z.coerce.number().int().min(1).default(10),
   CORS_ORIGINS: z.string().default(""),
 });
 
@@ -22,6 +23,8 @@ export interface Config {
   databasePath: string;
   jwtSecret: string;
   jwtExpiresInSeconds: number;
+  /** Failed sign-in or sign-up requests allowed per address every 15 minutes. */
+  authAttemptLimit: number;
   corsOrigins: string[];
 }
 
@@ -51,6 +54,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     databasePath: env.DATABASE_PATH,
     jwtSecret: env.JWT_SECRET ?? randomBytes(32).toString("hex"),
     jwtExpiresInSeconds: toSeconds(env.JWT_EXPIRES_IN),
+    authAttemptLimit: env.AUTH_ATTEMPT_LIMIT,
     corsOrigins: env.CORS_ORIGINS.split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),
