@@ -30,6 +30,9 @@ import { CatalogService } from "./modules/catalog/catalog.service.js";
 import { FavouritesRepository } from "./modules/favourites/favourites.repository.js";
 import { favouritesRoutes } from "./modules/favourites/favourites.routes.js";
 import { FavouritesService } from "./modules/favourites/favourites.service.js";
+import { HistoryRepository } from "./modules/history/history.repository.js";
+import { historyRoutes } from "./modules/history/history.routes.js";
+import { HistoryService } from "./modules/history/history.service.js";
 import { PlaylistsRepository } from "./modules/playlists/playlists.repository.js";
 import { playlistsRoutes } from "./modules/playlists/playlists.routes.js";
 import { PlaylistsService } from "./modules/playlists/playlists.service.js";
@@ -79,6 +82,7 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   const auth = new AuthService(new UsersRepository(db), new SessionsRepository(db), config);
   const catalog = new CatalogService(new CatalogRepository(db));
   const favourites = new FavouritesService(new FavouritesRepository(db), catalog);
+  const history = new HistoryService(new HistoryRepository(db));
   const playlists = new PlaylistsService(new PlaylistsRepository(db), catalog);
   const media = new MediaService([config.mediaPath, bundledMediaPath]);
   const requireAuth = authenticate(auth);
@@ -95,6 +99,7 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   );
   app.use(catalogRoutes(catalog));
   app.use(favouritesRoutes({ favourites, requireAuth }));
+  app.use(historyRoutes({ history, requireAuth }));
   app.use(playlistsRoutes({ playlists, requireAuth }));
   app.use(
     adminRoutes({

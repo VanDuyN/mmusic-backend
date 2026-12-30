@@ -14,6 +14,8 @@ export interface Schema {
     role: Generated<Role>;
     /** 1 when an administrator locked the account. */
     locked: Generated<number>;
+    /** In milliseconds: what was played until then is forgotten. 0 for never. */
+    history_cleared_at: Generated<number>;
   };
   /** `expires_at` is in milliseconds. */
   sessions: { id: string; user_id: string; expires_at: number };
@@ -33,6 +35,8 @@ export interface Schema {
   song_categories: { song_id: string; category_id: string; position: number };
   album_songs: { album_id: string; song_id: string; position: number };
   favourites: { user_id: string; song_id: string; created_at: number };
+  /** When the user last played a song, in milliseconds. */
+  history: { user_id: string; song_id: string; played_at: number };
   playlists: { id: string; user_id: string; name: string; created_at: number };
   playlist_songs: { playlist_id: string; song_id: string; position: number };
 }

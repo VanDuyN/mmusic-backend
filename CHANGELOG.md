@@ -15,6 +15,8 @@
 - `/deleteAccount` removes an account and everything it owns, after asking for
   the password.
 - `/moveSongInPlaylist` changes the order of a playlist.
+- `/syncHistory` merges the songs played on a device into the history of the
+  account, and answers with the last 50 played on any device.
 - `/countPlay` counts that a song was listened to, and albums come with `plays`.
 - `/admin/…` manages songs, artists, albums, categories, uploads and accounts, and
   answers with figures. `npm run admin:create` makes an administrator, always

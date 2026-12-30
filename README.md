@@ -41,6 +41,7 @@ default. For a phone, the app's README explains how to set the address.
 - **Catalogue**: artists, categories, albums and songs with lyrics; the songs of
   an artist, of a category, or of a list of ids.
 - **Favourites and playlists**: for the signed-in user only.
+- **Listening history**: the last 50 songs, merged from all devices of a user.
 - **Media**: images and audio as static files, with range requests, so a player
   can seek.
 - **Your own music**: [import it from a JSON file](docs/MUSIC.md).
@@ -64,6 +65,7 @@ the requests, so it does not drift from the code.
 | Account | `/register` `/login` `/renewToken` `/logout` `/getDataUser` `/updateName` `/changePassword` `/deleteAccount` |
 | Catalogue | `/getAllArist` `/getAllSong` `/getAllCategory` `/getAllAlbum` `/getArtistById` `/getSongByIdArtist` `/getSongByIdCategory` `/getSongByIds` `/countPlay` |
 | Favourites | `/checkFavourite` `/addFavourite` `/deleteFavourite` `/getAllFavourite` |
+| History | `/syncHistory` |
 | Playlists | `/getAllPlaylist` `/createPlaylist` `/renamePlaylist` `/addSongToPlaylist` `/removeSongFromPlaylist` `/moveSongInPlaylist` `/deletePlaylist` |
 | Administration | `/admin/…`, see [docs/ADMIN.md](docs/ADMIN.md) |
 
@@ -161,8 +163,8 @@ disk. To restore, stop the server, remove `mmusic.db-wal` and
 
 ```
 src/
-  modules/      auth, catalog, favourites, playlists, admin; each with its
-                routes, controller, service, repository and schemas
+  modules/      auth, catalog, favourites, history, playlists, admin; each with
+                its routes, controller, service, repository and schemas
   db/           schema and migrations
   middleware/   errors, request log, limits
   seed/         demo catalogue and import

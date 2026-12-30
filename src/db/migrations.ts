@@ -114,6 +114,16 @@ export const migrations: Record<string, Migration> = {
         `ALTER TABLE ${table} ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1))`,
     ),
   ),
+  "009_history": statements(
+    `CREATE TABLE history (
+       user_id   TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+       song_id   TEXT NOT NULL REFERENCES songs (id) ON DELETE CASCADE,
+       played_at INTEGER NOT NULL,
+       PRIMARY KEY (user_id, song_id)
+     ) STRICT, WITHOUT ROWID`,
+    `CREATE INDEX history_by_song ON history (song_id)`,
+    `ALTER TABLE users ADD COLUMN history_cleared_at INTEGER NOT NULL DEFAULT 0`,
+  ),
 };
 
 function statements(...ddl: string[]): Migration {
