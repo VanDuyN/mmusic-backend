@@ -5,6 +5,9 @@ const id = z.string().trim().min(1).max(100);
 export const idBodySchema = z.object({ id });
 export const idsBodySchema = z.object({ ids: z.array(id).max(500) });
 
+/** Each word of a search is compared with every song, so only so many count. */
+export const MAX_SEARCH_WORDS = 8;
+
 export const songsQuerySchema = z.object({
   q: z
     .string()
@@ -12,7 +15,10 @@ export const songsQuerySchema = z.object({
     .min(1)
     .max(100)
     .optional()
-    .describe("Part of a song's or artist's name; case and accents do not count"),
+    .describe(
+      "Words that all have to be in the name of the song or its artist; case and accents do " +
+        `not count, and neither does any word after the first ${MAX_SEARCH_WORDS} different ones`,
+    ),
   limit: z.coerce.number().int().min(1).max(500).optional().describe("All songs when left out"),
   offset: z.coerce.number().int().min(0).optional().describe("How many songs to skip"),
 });
