@@ -33,6 +33,28 @@ describe("request log", () => {
     expect(lines[0]).not.toContain("nobody@");
   });
 
+  it("leaves out the code of a shared playlist, however its address is written", async () => {
+    const { app } = await loggedApp();
+    for (const path of [
+      "/s/playlists/secret-code",
+      "/S/PlayLists/secret-code/",
+      "/s/playlists/secret-code/more?code=secret-code",
+      "//s/playlists/secret-code",
+      "/s/playlists/%73ecret-code",
+      "/s/playlists/secret-code%zz",
+    ]) {
+      lines = [];
+      await request(app).get(path);
+      expect(lines, path).toHaveLength(1);
+      expect(lines[0], path).not.toContain("ecret-code");
+      expect(JSON.parse(lines[0] ?? "").req.path).toMatch(/\/s\/playlists\/\[code\]$/i);
+    }
+    lines = [];
+    await request(app).post("/getSharedPlaylist").send({ code: "secret-code" }).expect(404);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toContain("secret-code");
+  });
+
   it("keeps a harmless id from a proxy and replaces any other", async () => {
     const { app } = await loggedApp();
     const kept = await request(app).get("/nowhere").set("X-Request-Id", "proxy-1");

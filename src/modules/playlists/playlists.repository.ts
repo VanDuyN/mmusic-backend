@@ -63,12 +63,17 @@ export class PlaylistsRepository {
     };
   }
 
-  /** The playlist that was shared with this code, whoever owns it. */
+  /**
+   * The playlist that was shared with this code, whoever owns it. Closed while its
+   * owner is locked, like everything else of that account.
+   */
   async byShareCode(code: string): Promise<SharedPlaylist | undefined> {
     const playlist = await this.db
       .selectFrom("playlists")
-      .select(["id", "name"])
+      .innerJoin("users", "users.id", "playlists.user_id")
+      .select(["playlists.id", "playlists.name"])
       .where("share_code", "=", code)
+      .where("users.locked", "=", 0)
       .executeTakeFirst();
     return playlist && { name: playlist.name, songs: await this.songsOf(playlist.id) };
   }
