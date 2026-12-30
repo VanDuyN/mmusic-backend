@@ -37,17 +37,28 @@ export interface SongFilter {
   offset?: number | undefined;
 }
 
-/** Case and accents do not count. Compares every row, which is fine for thousands. */
+/**
+ * Every word of [q] has to be in the name of the song or of one of its artists.
+ * Case and accents do not count. Compares every row, which is fine for thousands.
+ */
 function matches(q: string) {
-  const text = foldText(q);
+  const words = foldText(q).split(/\s+/).filter(Boolean);
   // Every name contains the empty text, which is what accents alone fold to.
-  if (text === "") return sql<boolean>`FALSE`;
-  return sql<boolean>`(
-    instr(fold_text(songs.name), ${text}) > 0
-    OR EXISTS (SELECT 1 FROM song_artists JOIN artists ON artists.id = song_artists.artist_id
-               WHERE song_artists.song_id = songs.id AND artists.hidden = 0
-                 AND instr(fold_text(artists.name), ${text}) > 0)
-  )`;
+  if (words.length === 0) return sql<boolean>`FALSE`;
+  const each = words.map(
+    (word) => sql`(
+      instr(fold_text(songs.name), ${word}) > 0
+      OR EXISTS (SELECT 1 FROM song_artists JOIN artists ON artists.id = song_artists.artist_id
+                 WHERE song_artists.song_id = songs.id AND artists.hidden = 0
+                   AND instr(fold_text(artists.name), ${word}) > 0)
+    )`,
+  );
+  return sql<boolean>`(${sql.join(each, sql` AND `)})`;
+}
+
+/** Songs whose name starts with [q] come before the others. */
+function byBeginning(q: string) {
+  return sql`instr(fold_text(songs.name), ${foldText(q).trim()}) = 1 DESC`;
 }
 
 /** In the order they were added, which is how the app shows them. */
@@ -107,7 +118,9 @@ export class CatalogRepository {
   songs({ q, limit, offset }: SongFilter = {}): Promise<Song[]> {
     return readSongs(
       this.selectSongs()
-        .$if(q !== undefined, (query) => query.where(matches(q ?? "")))
+        .$if(q !== undefined, (query) =>
+          query.where(matches(q ?? "")).orderBy(byBeginning(q ?? "")),
+        )
         .orderBy(byInsertion)
         // SQLite has no OFFSET without LIMIT; a negative one means no limit.
         .limit(limit ?? -1)

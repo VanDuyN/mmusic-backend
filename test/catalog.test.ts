@@ -118,6 +118,26 @@ describe("songs by page and by text", () => {
     expect(res.body.total).toBe(expected.length);
   });
 
+  it("finds words apart, in the name of the song and of its artist", async () => {
+    const [song] = songs.filter(({ artistIds }) => artistIds.includes("artist-may-ha"));
+    const lastWord = song?.name.split(" ").at(-1);
+    const res = await get({ q: `ha  ${lastWord} may` });
+    expect(ids(res.body.success)).toContain(song?.id);
+    expect((await get({ q: `${lastWord} zzz` })).body.total).toBe(0);
+  });
+
+  it("puts names that start with the text first", async () => {
+    const { app, db } = await createSeededApp();
+    await db
+      .updateTable("songs")
+      .set({ name: "Chiều Trên Sông" })
+      .where("id", "=", "song-01")
+      .execute();
+    await db.updateTable("songs").set({ name: "Sông Dài" }).where("id", "=", "song-09").execute();
+    const res = await request(app).get("/getAllSong").query({ q: "song", limit: 2 }).expect(200);
+    expect(ids(res.body.success)).toEqual(["song-09", "song-01"]);
+  });
+
   it("takes wildcards and quotes literally", async () => {
     for (const q of ["%", "_", "' OR 1=1 --"]) {
       expect((await get({ q })).body, q).toEqual({ status: true, success: [], total: 0 });

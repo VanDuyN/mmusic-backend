@@ -8,7 +8,9 @@
   log in every week.
 - Answers are compressed: the list of 5,000 songs with lyrics goes from 7 MB to
   about 1.2 MB.
-- `/getAllSong` takes `limit`, `offset` and `q`, and answers with `total`.
+- `/getAllSong` takes `limit`, `offset` and `q`, and answers with `total`. The
+  words of `q` may be spread over the names of the song and its artist, and names
+  that start with it come first.
 - `/deleteAccount` removes an account and everything it owns, after asking for
   the password.
 - `/moveSongInPlaylist` changes the order of a playlist.

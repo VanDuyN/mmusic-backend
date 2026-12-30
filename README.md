@@ -82,9 +82,11 @@ curl -X POST http://localhost:3000/getAllFavourite \
   -d '{"email":"demo@mmusic.test"}'
 ```
 
-`/getAllSong` returns every song, which is what the app asks for. It also takes
-`limit` and `offset` for one page, and `q` for part of a song's or artist's
-name, ignoring case and accents. `total` counts the songs on all pages:
+`/getAllSong` returns every song. It also takes `limit` and `offset` for one
+page, and `q` for a search: every word has to be in the name of the song or its
+artist, ignoring case and accents, and names that start with the text come
+first. The app searches this way, page by page. `total` counts the songs on all
+pages:
 
 ```sh
 curl 'http://localhost:3000/getAllSong?q=duong%20ve&limit=20&offset=0'
