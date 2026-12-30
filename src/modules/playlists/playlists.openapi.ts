@@ -8,6 +8,8 @@ import {
   playlistSongSchema,
   playlistsResponse,
   renamePlaylistSchema,
+  sharedPlaylistResponse,
+  sharedPlaylistSchema,
 } from "./playlists.schemas.js";
 
 const shared = { method: "post", tag: "Playlists", needsAuth: true } as const;
@@ -61,6 +63,31 @@ export const playlistsOperations: Operation[] = [
     body: movePlaylistSongSchema,
     response: playlistResponse,
     errors: { 404: notFound },
+  },
+  {
+    ...shared,
+    path: "/sharePlaylist",
+    summary: "Give the playlist a share code; a shared one keeps the code it has",
+    body: playlistBodySchema,
+    response: playlistResponse,
+    errors: { 404: notFound },
+  },
+  {
+    ...shared,
+    path: "/stopSharingPlaylist",
+    summary: "Take the share code back; does nothing when there is none",
+    body: playlistBodySchema,
+    response: playlistResponse,
+    errors: { 404: notFound },
+  },
+  {
+    method: "post",
+    tag: "Playlists",
+    path: "/getSharedPlaylist",
+    summary: "The name and the songs of a shared playlist, without an account",
+    body: sharedPlaylistSchema,
+    response: sharedPlaylistResponse,
+    errors: { 404: "No playlist is shared with this code" },
   },
   {
     ...shared,

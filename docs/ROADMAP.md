@@ -66,6 +66,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Tìm theo từng từ, tên khớp đầu lên trước | App chuyển sang tìm qua máy chủ, mà máy chủ chỉ khớp nguyên cụm nên kém hơn tìm trên máy | xong, `feature/search-words` |
 | Lịch sử nghe chung cho các máy | Lịch sử chỉ nằm trên một máy, đổi máy là mất | xong, `feature/history-sync`: gộp theo giờ nghe, giữ 50 bài mới nhất |
 | Gợi ý bài hát theo người nghe | Trang chủ ai cũng thấy như nhau | xong, `feature/suggestions`: cộng điểm theo ca sĩ, thể loại của bài đã nghe và yêu thích |
+| Chia sẻ bài hát và danh sách phát bằng liên kết | Không có cách nào gửi cho người khác | xong, `feature/sharing`: mã chia sẻ thu hồi được, trang web nhỏ mở app; tự mở app không cần bấm nút thì phải có tên miền https |
 
 ## Tài liệu
 

@@ -36,6 +36,7 @@ import { HistoryService } from "./modules/history/history.service.js";
 import { PlaylistsRepository } from "./modules/playlists/playlists.repository.js";
 import { playlistsRoutes } from "./modules/playlists/playlists.routes.js";
 import { PlaylistsService } from "./modules/playlists/playlists.service.js";
+import { sharePagesRoutes } from "./modules/share-pages/share-pages.routes.js";
 import { SuggestionsRepository } from "./modules/suggestions/suggestions.repository.js";
 import { suggestionsRoutes } from "./modules/suggestions/suggestions.routes.js";
 import { SuggestionsService } from "./modules/suggestions/suggestions.service.js";
@@ -105,6 +106,7 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   app.use(favouritesRoutes({ favourites, requireAuth }));
   app.use(historyRoutes({ history, requireAuth }));
   app.use(playlistsRoutes({ playlists, requireAuth }));
+  app.use(sharePagesRoutes({ catalog, playlists }));
   app.use(suggestionsRoutes({ suggestions, requireAuth }));
   app.use(
     adminRoutes({

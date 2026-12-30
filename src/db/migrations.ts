@@ -124,6 +124,10 @@ export const migrations: Record<string, Migration> = {
     `CREATE INDEX history_by_song ON history (song_id)`,
     `ALTER TABLE users ADD COLUMN history_cleared_at INTEGER NOT NULL DEFAULT 0`,
   ),
+  "010_shared_playlists": statements(
+    `ALTER TABLE playlists ADD COLUMN share_code TEXT`,
+    `CREATE UNIQUE INDEX playlists_by_share_code ON playlists (share_code)`,
+  ),
 };
 
 function statements(...ddl: string[]): Migration {

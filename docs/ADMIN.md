@@ -51,7 +51,7 @@ curl -X POST http://localhost:3000/admin/uploads/audio \
   (MP3, M4A, Ogg, FLAC, WAV), recognised by their content. A proxy in front of
   the server must allow bodies of that size. An uploaded file is deleted with
   the last item that has it; one that was uploaded and never used stays.
-- **Playlists** are private, so an administrator sees how many somebody has and
-  not what is in them.
+- **Playlists** are private unless their owner shares them, so an administrator
+  sees how many somebody has and not what is in them.
 - **Administrators** cannot be locked. Take the role back first:
   `npm run admin:create -- them@example.com --revoke`.

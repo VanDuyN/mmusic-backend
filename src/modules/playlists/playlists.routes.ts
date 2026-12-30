@@ -14,5 +14,8 @@ export function playlistsRoutes(deps: {
     .post("/deletePlaylist", deps.requireAuth, controller.remove)
     .post("/addSongToPlaylist", deps.requireAuth, controller.addSong)
     .post("/removeSongFromPlaylist", deps.requireAuth, controller.removeSong)
-    .post("/moveSongInPlaylist", deps.requireAuth, controller.moveSong);
+    .post("/moveSongInPlaylist", deps.requireAuth, controller.moveSong)
+    .post("/sharePlaylist", deps.requireAuth, controller.share)
+    .post("/stopSharingPlaylist", deps.requireAuth, controller.stopSharing)
+    .post("/getSharedPlaylist", controller.shared);
 }

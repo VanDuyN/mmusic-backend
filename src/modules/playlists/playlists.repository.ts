@@ -7,10 +7,15 @@ export interface Playlist {
   _id: string;
   name: string;
   songs: string[];
+  shareCode: string | null;
 }
 
+/** What somebody with the link sees: nothing about the owner. */
+export type SharedPlaylist = Pick<Playlist, "name" | "songs">;
+
 /**
- * Every call names the owner, so nobody reaches the playlists of another. A song
+ * Every call names the owner, so nobody reaches the playlists of another, except
+ * with the code of a playlist that its owner has shared. A song
  * that was hidden keeps its place, but is not in the answers.
  */
 export class PlaylistsRepository {
@@ -20,7 +25,7 @@ export class PlaylistsRepository {
   async all(userId: string): Promise<Playlist[]> {
     const playlists = await this.db
       .selectFrom("playlists")
-      .select(["id", "name"])
+      .select(["id", "name", "share_code"])
       .where("user_id", "=", userId)
       .orderBy("created_at", "desc")
       .execute();
@@ -34,21 +39,61 @@ export class PlaylistsRepository {
       .orderBy("position")
       .execute();
     const byPlaylist = Map.groupBy(songs, (row) => row.playlist_id);
-    return playlists.map(({ id, name }) => ({
+    return playlists.map(({ id, name, share_code }) => ({
       _id: id,
       name,
       songs: (byPlaylist.get(id) ?? []).map((row) => row.song_id),
+      shareCode: share_code,
     }));
   }
 
   async one(userId: string, id: string): Promise<Playlist | undefined> {
     const playlist = await this.db
       .selectFrom("playlists")
-      .select(["id", "name"])
+      .select(["name", "share_code"])
       .where("id", "=", id)
       .where("user_id", "=", userId)
       .executeTakeFirst();
     if (!playlist) return undefined;
+    return {
+      _id: id,
+      name: playlist.name,
+      songs: await this.songsOf(id),
+      shareCode: playlist.share_code,
+    };
+  }
+
+  /** The playlist that was shared with this code, whoever owns it. */
+  async byShareCode(code: string): Promise<SharedPlaylist | undefined> {
+    const playlist = await this.db
+      .selectFrom("playlists")
+      .select(["id", "name"])
+      .where("share_code", "=", code)
+      .executeTakeFirst();
+    return playlist && { name: playlist.name, songs: await this.songsOf(playlist.id) };
+  }
+
+  /** Shares under `code`; a playlist that is shared already keeps its own. */
+  async share(userId: string, id: string, code: string): Promise<void> {
+    await this.db
+      .updateTable("playlists")
+      .set({ share_code: code })
+      .where("id", "=", id)
+      .where("user_id", "=", userId)
+      .where("share_code", "is", null)
+      .execute();
+  }
+
+  async stopSharing(userId: string, id: string): Promise<void> {
+    await this.db
+      .updateTable("playlists")
+      .set({ share_code: null })
+      .where("id", "=", id)
+      .where("user_id", "=", userId)
+      .execute();
+  }
+
+  private async songsOf(id: string): Promise<string[]> {
     const songs = await this.db
       .selectFrom("playlist_songs")
       .innerJoin("songs", "songs.id", "song_id")
@@ -57,7 +102,7 @@ export class PlaylistsRepository {
       .where(songIsVisible)
       .orderBy("position")
       .execute();
-    return { _id: id, name: playlist.name, songs: songs.map((row) => row.song_id) };
+    return songs.map((row) => row.song_id);
   }
 
   /** Returns undefined when the user already has `limit` playlists. */
@@ -81,7 +126,7 @@ export class PlaylistsRepository {
       )
       .returning("id")
       .executeTakeFirst();
-    return row && { _id: id, name, songs: [] };
+    return row && { _id: id, name, songs: [], shareCode: null };
   }
 
   async rename(userId: string, id: string, name: string): Promise<void> {
