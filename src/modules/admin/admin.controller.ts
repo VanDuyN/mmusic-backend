@@ -1,3 +1,4 @@
+import { finished } from "node:stream/promises";
 import type { Request, RequestHandler } from "express";
 import type { z } from "zod";
 import { currentSession } from "../auth/auth.middleware.js";
@@ -71,11 +72,18 @@ export function adminController({ catalog, users, stats, media }: AdminDependenc
     (kind: UploadKind): RequestHandler =>
     async (req, res) => {
       const { maxBytes } = uploads[kind];
-      if (Number(req.get("content-length") ?? 0) > maxBytes) throw tooLarge(maxBytes);
-      // Keeps the connection, so that a refusal can still be answered.
-      const body = req.iterator({ destroyOnReturn: false });
-      const path = await media.store(kind, body);
-      res.status(201).json({ status: true, data: { path } });
+      try {
+        if (Number(req.get("content-length") ?? 0) > maxBytes) throw tooLarge(maxBytes);
+        // Keeps the connection, so that a refusal can still be answered.
+        const body = req.iterator({ destroyOnReturn: false });
+        const path = await media.store(kind, body);
+        res.status(201).json({ status: true, data: { path } });
+      } catch (error) {
+        // An answer before the whole file has arrived may never be seen: the client is
+        // still sending when the connection closes, or the connection stays busy.
+        await finished(req.resume()).catch(() => undefined);
+        throw error;
+      }
     };
   const setLocked =
     (locked: boolean): RequestHandler =>
