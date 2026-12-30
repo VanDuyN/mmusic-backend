@@ -101,7 +101,13 @@ describe("openDatabase", () => {
 
   it("finds the rows of a song through an index", async () => {
     const db = await openDatabase(":memory:");
-    for (const table of ["favourites", "playlist_songs", "album_songs", "song_artists"]) {
+    for (const table of [
+      "favourites",
+      "playlist_songs",
+      "album_songs",
+      "song_artists",
+      "history",
+    ]) {
       const { rows } = await sql<{ detail: string }>`
         EXPLAIN QUERY PLAN SELECT 1 FROM ${sql.table(table)} WHERE song_id = 's1'`.execute(db);
       expect(rows[0]?.detail, table).toMatch(/^SEARCH/);

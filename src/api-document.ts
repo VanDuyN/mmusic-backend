@@ -3,12 +3,14 @@ import { adminOperations } from "./modules/admin/admin.openapi.js";
 import { authOperations } from "./modules/auth/auth.openapi.js";
 import { catalogOperations } from "./modules/catalog/catalog.openapi.js";
 import { favouritesOperations } from "./modules/favourites/favourites.openapi.js";
+import { historyOperations } from "./modules/history/history.openapi.js";
 import { playlistsOperations } from "./modules/playlists/playlists.openapi.js";
 
 export const operations: Operation[] = [
   ...authOperations,
   ...catalogOperations,
   ...favouritesOperations,
+  ...historyOperations,
   ...playlistsOperations,
   ...adminOperations,
   {

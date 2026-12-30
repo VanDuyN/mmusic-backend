@@ -6,8 +6,8 @@ feature. What is not built yet is listed in [ROADMAP.md](ROADMAP.md).
 ## In one paragraph
 
 A modular monolith: one Express process, split by business module (`auth`,
-`catalog`, `favourites`, `playlists`), and layered inside each module. A request passes
-through route, controller, service and repository. Only repositories know SQL,
+`catalog`, `favourites`, `history`, `playlists`), and layered inside each module. A
+request passes through route, controller, service and repository. Only repositories know SQL,
 only routes and controllers know Express.
 
 ## Layers
@@ -34,6 +34,20 @@ the catalogue's tables itself: unlike `catalog`, it sees hidden items and names
 fields as they should be. What the app may see is decided in one place,
 `db/visible.ts`. Every path below `/admin` passes `requireAdmin` before any
 route is looked up, so a new route cannot be left open.
+
+### Listening history
+
+A phone keeps its own history and must work without a network, so the server
+never replaces it with a list made elsewhere; it merges. `/syncHistory` takes
+all the songs a device has, each with the time it was last played, and:
+
+- of two times for a song the later one wins, so devices may report in any order
+  and repeat themselves;
+- clearing is a time too (`users.history_cleared_at`): what was played until then
+  is dropped, also when a device that was offline reports it afterwards;
+- a time in the future counts as now, because phone clocks can be ahead. A clock
+  that is behind sorts its songs too low; nothing corrects that;
+- the 50 latest songs stay. Only the last time is kept for a song, not each play.
 
 Dependencies are passed as function arguments and put together in one place,
 `app.ts`. There is no container: the graph is a dozen lines long.
