@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { syncedLyrics } from "../../lib/lrc.js";
 import { mediaPath } from "../../lib/media-path.js";
 
 const id = z.string().trim().min(1).max(100);
@@ -30,7 +31,11 @@ export const songSchema = z.object({
   audio: mediaPath,
   image,
   // Fits the 100 kB a request may have, also when every letter takes three bytes.
+  // Together with synced lyrics of that length it does not: that answers 413.
   lyrics: z.string().max(30_000, "Lyrics must be at most 30000 characters").default(""),
+  // Optional without a default: an administration that does not know the field
+  // must not empty it when it saves something else.
+  syncedLyrics: syncedLyrics.optional(),
   artistIds: ids(20).min(1, "A song needs an artist"),
   categoryIds: ids(20).default([]),
   hidden,
@@ -94,6 +99,7 @@ const song = z.object({
   audio: z.string(),
   image: z.string(),
   lyrics: z.string(),
+  syncedLyrics: z.string(),
   hidden: z.boolean(),
   plays: z.number(),
   favourites: z.number().describe("How many people have it in their favourites"),

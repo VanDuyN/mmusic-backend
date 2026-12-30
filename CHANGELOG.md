@@ -4,6 +4,8 @@
 
 ### Added
 
+- Songs can have `syncedLyrics`, with the time of each line in the LRC format.
+  Songs that have only those still answer with the plain words in `lirics`.
 - `/renewToken` prolongs a sign-in, so that people who use the app do not have to
   log in every week.
 - Answers are compressed: the list of 5,000 songs with lyrics goes from 7 MB to

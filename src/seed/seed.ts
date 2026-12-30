@@ -21,14 +21,28 @@ export async function seed(db: Database, config: Pick<Config, "demoAccount">): P
   }
 }
 
+/** Nobody sings in the demo tracks: a line lasts two bars, after one bar without. */
+function timed(lyrics: string, bpm: number): string {
+  if (lyrics === "") return "";
+  const bar = (4 * 60) / bpm;
+  return lyrics
+    .split("\n")
+    .map((line, index) => {
+      const seconds = (bar * (1 + 2 * index)).toFixed(2).padStart(5, "0");
+      return `[00:${seconds}]${line}`;
+    })
+    .join("\n");
+}
+
 const demoCatalogue: Catalogue = {
   artists: artists.map((artist) => ({ ...artist, image: mediaPaths.artist(artist.id) })),
   categories: categories.map((category) => ({
     ...category,
     image: mediaPaths.category(category.id),
   })),
-  songs: songs.map(({ tone: _, ...song }) => ({
+  songs: songs.map(({ tone, isNotTimed, ...song }) => ({
     ...song,
+    syncedLyrics: isNotTimed ? "" : timed(song.lyrics, tone.bpm),
     audio: mediaPaths.audio(song.id),
     image: mediaPaths.song(song.id),
   })),

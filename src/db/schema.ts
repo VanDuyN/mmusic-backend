@@ -27,6 +27,8 @@ export interface Schema {
     audio: string;
     image: string;
     lyrics: Generated<string>;
+    /** In the LRC format, or empty. */
+    synced_lyrics: Generated<string>;
     plays: Generated<number>;
     hidden: Generated<number>;
   };

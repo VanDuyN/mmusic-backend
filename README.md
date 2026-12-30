@@ -38,8 +38,9 @@ default. For a phone, the app's README explains how to set the address.
 - **Accounts**: sign up, sign in, rename, change password, sign out. Passwords
   are hashed. A token stops working at sign-out, and a password change signs
   the other devices out.
-- **Catalogue**: artists, categories, albums and songs with lyrics; the songs of
-  an artist, of a category, or of a list of ids.
+- **Catalogue**: artists, categories, albums and songs with lyrics, also
+  with the time of each line; the songs of an artist, of a category, or of a list
+  of ids.
 - **Favourites and playlists**: for the signed-in user only.
 - **Listening history**: the last 50 songs, merged from all devices of a user.
 - **Suggestions** from the artists and categories a user listens to, by a rule that

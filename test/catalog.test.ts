@@ -41,6 +41,7 @@ describe("catalogue lists", () => {
       song: "audio/song-02.mp3",
       image: "images/songs/song-02.png",
       lirics: expect.stringContaining("đồi gió"),
+      syncedLyrics: expect.stringContaining("[00:02.50]Con dốc"),
     });
     expect(album.body.success[0]).toMatchObject({
       idAtrist: "artist-hai-dang",
