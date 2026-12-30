@@ -126,6 +126,28 @@ describe("songs by page and by text", () => {
     expect((await get({ q: `${lastWord} zzz` })).body.total).toBe(0);
   });
 
+  describe("with many words", () => {
+    const eight = "mot hai ba bon nam sau bay tam";
+
+    async function find(q: string) {
+      const { app, db } = await createSeededApp();
+      await db.updateTable("songs").set({ name: eight }).where("id", "=", "song-05").execute();
+      const res = await request(app).get("/getAllSong").query({ q }).expect(200);
+      return ids(res.body.success);
+    }
+
+    it("ignores those after the first eight", async () => {
+      expect(await find(eight)).toEqual(["song-05"]);
+      expect(await find(`${eight} zzz`)).toEqual(["song-05"]);
+      expect(await find(`zzz ${eight}`)).toEqual([]);
+    });
+
+    it("counts a repeated word once, whatever its case and accents", async () => {
+      expect(await find("mot MOT một Một mot mot mot mot tam")).toEqual(["song-05"]);
+      expect(await find("mot MOT một Một mot mot mot mot zzz")).toEqual([]);
+    });
+  });
+
   it("puts names that start with the text first", async () => {
     const { app, db } = await createSeededApp();
     await db

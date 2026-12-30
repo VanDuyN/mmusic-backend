@@ -2,6 +2,7 @@ import { sql } from "kysely";
 import type { Database } from "../../db/database.js";
 import { albumIsVisible, songIsVisible } from "../../db/visible.js";
 import { foldText } from "../../lib/fold-text.js";
+import { MAX_SEARCH_WORDS } from "./catalog.schemas.js";
 
 export interface Artist {
   id: string;
@@ -39,10 +40,11 @@ export interface SongFilter {
 
 /**
  * Every word of [q] has to be in the name of the song or of one of its artists.
- * Case and accents do not count. Compares every row, which is fine for thousands.
+ * Case and accents do not count. Compares every row, which is fine for thousands;
+ * each word costs another comparison of the row, so only the first few count.
  */
 function matches(q: string) {
-  const words = foldText(q).split(/\s+/).filter(Boolean);
+  const words = [...new Set(foldText(q).split(/\s+/).filter(Boolean))].slice(0, MAX_SEARCH_WORDS);
   // Every name contains the empty text, which is what accents alone fold to.
   if (words.length === 0) return sql<boolean>`FALSE`;
   const each = words.map(

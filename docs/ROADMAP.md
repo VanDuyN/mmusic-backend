@@ -50,6 +50,8 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Chỉ mục theo bài hát cho mục yêu thích, danh sách phát, album | Xoá bài phải đọc hết các bảng này | xong, `fix/database-upgrades-and-locks` |
 | Nén câu trả lời | 5.000 bài kèm lời là 7 MB, nén còn khoảng 1,2 MB | xong, `feat/compressed-answers` |
 | Tìm kiếm phía máy chủ | App đang tìm trên danh sách đã tải hết | xong, `feat/song-search-and-pages` |
+| Giới hạn số từ khi tìm bài hát | Mỗi từ so thêm một lượt với mọi bài, một yêu cầu 50 từ làm máy chủ bận lâu | xong, `fix/search-word-limit`: khử trùng, chỉ tính 8 từ đầu |
+| Lưu sẵn tên bài, tên nghệ sĩ đã bỏ dấu | Tìm kiếm đang bỏ dấu lại từng dòng mỗi lần | chưa làm: thêm cột ở hai bảng và phải giữ khớp ở mọi chỗ ghi (quản trị, nhập danh mục, dữ liệu mẫu); cần khi có hàng chục nghìn bài |
 
 ## Trải nghiệm
 

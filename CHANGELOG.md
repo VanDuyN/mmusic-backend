@@ -10,7 +10,8 @@
   about 1.2 MB.
 - `/getAllSong` takes `limit`, `offset` and `q`, and answers with `total`. The
   words of `q` may be spread over the names of the song and its artist, and names
-  that start with it come first.
+  that start with it come first. Words after the first 8 different ones are
+  ignored, so that a search stays cheap.
 - `/deleteAccount` removes an account and everything it owns, after asking for
   the password.
 - `/moveSongInPlaylist` changes the order of a playlist.
