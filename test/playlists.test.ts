@@ -28,8 +28,8 @@ describe("playlists", () => {
       await post("/addSongToPlaylist", { id: older._id, songId }).expect(200);
     }
     expect(await all()).toEqual([
-      { _id: newer._id, name: "Newer", songs: [] },
-      { _id: older._id, name: "Older", songs: ["song-03", "song-01"] },
+      { _id: newer._id, name: "Newer", songs: [], shareCode: null },
+      { _id: older._id, name: "Older", songs: ["song-03", "song-01"], shareCode: null },
     ]);
   });
 
@@ -41,7 +41,12 @@ describe("playlists", () => {
       expect(added.body.success.songs).toEqual(["song-01"]);
     }
     const renamed = await post("/renamePlaylist", { id, name: "Walking" }).expect(200);
-    expect(renamed.body.success).toEqual({ _id: id, name: "Walking", songs: ["song-01"] });
+    expect(renamed.body.success).toEqual({
+      _id: id,
+      name: "Walking",
+      songs: ["song-01"],
+      shareCode: null,
+    });
     for (let i = 0; i < 2; i++) {
       const removed = await post("/removeSongFromPlaylist", { id, songId: "song-01" }).expect(200);
       expect(removed.body.success.songs).toEqual([]);
@@ -115,7 +120,7 @@ describe("playlists", () => {
     await send("/moveSongInPlaylist", { songId: "song-01", to: 0 }).expect(404);
     await send("/deletePlaylist").expect(200);
     expect((await send("/getAllPlaylist")).body.success).toEqual([]);
-    expect(await all()).toEqual([{ _id: id, name: "Mine", songs: ["song-01"] }]);
+    expect(await all()).toEqual([{ _id: id, name: "Mine", songs: ["song-01"], shareCode: null }]);
   });
 
   it("limits how many playlists one account makes", async () => {

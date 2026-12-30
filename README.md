@@ -44,6 +44,8 @@ default. For a phone, the app's README explains how to set the address.
 - **Listening history**: the last 50 songs, merged from all devices of a user.
 - **Suggestions** from the artists and categories a user listens to, by a rule that
   [fits in a few lines](docs/ARCHITECTURE.md#suggestions).
+- **Sharing**: a link to a song or a playlist, which the owner can take back. It
+  opens a small page that hands over to the app.
 - **Media**: images and audio as static files, with range requests, so a player
   can seek.
 - **Your own music**: [import it from a JSON file](docs/MUSIC.md).
@@ -69,8 +71,11 @@ the requests, so it does not drift from the code.
 | Favourites | `/checkFavourite` `/addFavourite` `/deleteFavourite` `/getAllFavourite` |
 | History | `/syncHistory` |
 | Suggestions | `/getSuggestedSongs` |
-| Playlists | `/getAllPlaylist` `/createPlaylist` `/renamePlaylist` `/addSongToPlaylist` `/removeSongFromPlaylist` `/moveSongInPlaylist` `/deletePlaylist` |
+| Playlists | `/getAllPlaylist` `/createPlaylist` `/renamePlaylist` `/addSongToPlaylist` `/removeSongFromPlaylist` `/moveSongInPlaylist` `/deletePlaylist` `/sharePlaylist` `/stopSharingPlaylist` `/getSharedPlaylist` |
 | Administration | `/admin/…`, see [docs/ADMIN.md](docs/ADMIN.md) |
+
+`/s/songs/<id>` and `/s/playlists/<code>` are web pages for people, not part of
+the API; see [Sharing](docs/ARCHITECTURE.md#sharing).
 
 Listening needs no account, so neither does `/countPlay`: the numbers rank
 albums, they are not proof of how many people listened.
@@ -168,7 +173,8 @@ disk. To restore, stop the server, remove `mmusic.db-wal` and
 src/
   modules/      auth, catalog, favourites, history, playlists,
                 suggestions, admin; each with its routes, controller,
-                service, repository and schemas
+                service, repository and schemas. share-pages: the
+                web pages behind shared links
   db/           schema and migrations
   middleware/   errors, request log, limits
   seed/         demo catalogue and import

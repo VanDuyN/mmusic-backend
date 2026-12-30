@@ -75,6 +75,24 @@ by An gets 2 × 1 + 0.5 = 2.5 points and a new pop song by Bình 2 × 0.5 + 1 = 
 Every request reads the artists, categories and plays of all songs. That is fine for
 some thousand songs; a much larger catalogue would need a list that is kept ready.
 
+### Sharing
+
+- **A song** is public already, so its link holds its id.
+- **A playlist** is private until its owner asks for a share code
+  (`playlists.share_code`): 96 random bits, not the id. Whoever has the code reads
+  the name and the songs as they are now, and nothing about the owner. Taking the
+  code back closes every link that was sent; sharing again makes a new code.
+- **The link** is a page of this server, `/s/songs/<id>` or `/s/playlists/<code>`,
+  because chat apps only make web addresses clickable. Its button opens the app
+  with `mmusic://open/songs/<id>` or `mmusic://open/shared/<code>`. The page has no
+  script, and speaks Vietnamese or English as the browser asks.
+
+Limits: a link works only where this server can be reached, so one made on a local
+network stays there. Links do not open the app without the button: that needs App
+Links and Universal Links, which need a domain with https. Any app can claim the
+`mmusic` scheme, so nothing secret may ever travel over it. The request log holds the
+paths, and so the codes of playlists that were opened in a browser.
+
 Dependencies are passed as function arguments and put together in one place,
 `app.ts`. There is no container: the graph is a dozen lines long.
 

@@ -37,7 +37,14 @@ export interface Schema {
   favourites: { user_id: string; song_id: string; created_at: number };
   /** When the user last played a song, in milliseconds. */
   history: { user_id: string; song_id: string; played_at: number };
-  playlists: { id: string; user_id: string; name: string; created_at: number };
+  playlists: {
+    id: string;
+    user_id: string;
+    name: string;
+    created_at: number;
+    /** Whoever has it can read the playlist; null while it is not shared. */
+    share_code: Generated<string | null>;
+  };
   playlist_songs: { playlist_id: string; song_id: string; position: number };
 }
 

@@ -1,6 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { HttpError } from "../../lib/http-error.js";
 import type { CatalogService } from "../catalog/catalog.service.js";
-import type { Playlist, PlaylistsRepository } from "./playlists.repository.js";
+import type { Playlist, PlaylistsRepository, SharedPlaylist } from "./playlists.repository.js";
 import { MAX_SONGS } from "./playlists.schemas.js";
 
 const MAX_PLAYLISTS = 100;
@@ -54,6 +55,25 @@ export class PlaylistsService {
   async moveSong(userId: string, id: string, songId: string, to: number): Promise<Playlist> {
     await this.playlists.moveSong(userId, id, songId, to);
     return this.require(userId, id);
+  }
+
+  /** Sharing again gives the same code, so links that were sent keep working. */
+  async share(userId: string, id: string): Promise<Playlist> {
+    // 96 bits: the code is all that is asked for, so it cannot be guessable.
+    await this.playlists.share(userId, id, randomBytes(12).toString("base64url"));
+    return this.require(userId, id);
+  }
+
+  /** The links that were sent stop working for good: the next code is new. */
+  async stopSharing(userId: string, id: string): Promise<Playlist> {
+    await this.playlists.stopSharing(userId, id);
+    return this.require(userId, id);
+  }
+
+  async shared(code: string): Promise<SharedPlaylist> {
+    const playlist = await this.playlists.byShareCode(code);
+    if (!playlist) throw new HttpError(404, "This playlist is not shared");
+    return playlist;
   }
 
   private async require(userId: string, id: string): Promise<Playlist> {

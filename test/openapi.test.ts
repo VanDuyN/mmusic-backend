@@ -22,9 +22,9 @@ describe("the API document", () => {
     const { app } = await createSeededApp();
     const documented = operations.map(({ method, path }) => `${method} ${path}`);
     const served = routesOf(app.router.stack as unknown as Layer[]);
-    expect(served.filter((route) => route !== "get /openapi.json").sort()).toEqual(
-      documented.sort(),
-    );
+    // The document itself and the pages behind shared links are not the API.
+    const isApi = (route: string) => !/^get \/(openapi\.json$|s\/)/.test(route);
+    expect(served.filter(isApi).sort()).toEqual(documented.sort());
   });
 
   it("describes what the server really answers", async () => {
@@ -39,6 +39,14 @@ describe("the API document", () => {
       .set(auth)
       .send({ email, name: "Running" });
     const playlist = created.body.success;
+    const other = await request(app)
+      .post("/createPlaylist")
+      .set(auth)
+      .send({ email, name: "Other" });
+    const shared = await request(app)
+      .post("/sharePlaylist")
+      .set(auth)
+      .send({ email, id: playlist._id });
     const samples: Record<string, object> = {
       "/register": { ...account, email: "new@example.com" },
       "/login": account,
@@ -66,6 +74,10 @@ describe("the API document", () => {
       "/addSongToPlaylist": { email, id: playlist._id, songId: song._id },
       "/moveSongInPlaylist": { email, id: playlist._id, songId: song._id, to: 0 },
       "/removeSongFromPlaylist": { email, id: playlist._id, songId: song._id },
+      "/sharePlaylist": { email, id: playlist._id },
+      // After stopping, the code would be gone.
+      "/stopSharingPlaylist": { email, id: other.body.success._id },
+      "/getSharedPlaylist": { code: shared.body.success.shareCode },
       "/deletePlaylist": { email, id: playlist._id },
     };
     const leaving = { ...account, email: "leaving@example.com" };

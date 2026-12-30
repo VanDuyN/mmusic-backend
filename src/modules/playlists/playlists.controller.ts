@@ -7,6 +7,7 @@ import {
   playlistBodySchema,
   playlistSongSchema,
   renamePlaylistSchema,
+  sharedPlaylistSchema,
 } from "./playlists.schemas.js";
 import type { PlaylistsService } from "./playlists.service.js";
 
@@ -46,6 +47,20 @@ export function playlistsController(playlists: PlaylistsService) {
       const { email, id, songId, to } = movePlaylistSongSchema.parse(req.body);
       const user = requireOwnEmail(req, email);
       res.json({ status: true, success: await playlists.moveSong(user.id, id, songId, to) });
+    },
+    share: async (req, res) => {
+      const { email, id } = playlistBodySchema.parse(req.body);
+      const user = requireOwnEmail(req, email);
+      res.json({ status: true, success: await playlists.share(user.id, id) });
+    },
+    stopSharing: async (req, res) => {
+      const { email, id } = playlistBodySchema.parse(req.body);
+      const user = requireOwnEmail(req, email);
+      res.json({ status: true, success: await playlists.stopSharing(user.id, id) });
+    },
+    shared: async (req, res) => {
+      const { code } = sharedPlaylistSchema.parse(req.body);
+      res.json({ status: true, success: await playlists.shared(code) });
     },
   } satisfies Record<string, RequestHandler>;
 }

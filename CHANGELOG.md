@@ -15,6 +15,9 @@
 - `/deleteAccount` removes an account and everything it owns, after asking for
   the password.
 - `/moveSongInPlaylist` changes the order of a playlist.
+- `/sharePlaylist`, `/stopSharingPlaylist` and `/getSharedPlaylist` share a playlist
+  under a code that can be taken back; playlists come with their `shareCode`. The
+  pages `/s/songs/<id>` and `/s/playlists/<code>` are what a shared link opens.
 - `/getSuggestedSongs` suggests songs by the artists and categories of the history
   and the favourites. docs/ARCHITECTURE.md explains the rule.
 - `/syncHistory` merges the songs played on a device into the history of the
