@@ -9,9 +9,11 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],
-      // The programs themselves run in processes of their own, which are not counted.
+      // test/processes.test.ts runs these in processes of their own, where v8 does
+      // not count: they would show as 0% although they are tested.
+      exclude: ["src/server.ts", "src/**/*-cli.ts"],
       reporter: ["text"],
-      thresholds: { lines: 88, branches: 78 },
+      thresholds: { lines: 95, branches: 85 },
     },
   },
 });
