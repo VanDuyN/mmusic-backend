@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -119,6 +119,12 @@ describe("the programs", () => {
     expect(existsSync(copy)).toBe(true);
     expect((await run("src/db/backup-cli.ts", [copy])).code).toBe(1);
     expect((await run("src/db/backup-cli.ts")).code).toBe(2);
+
+    const media = join(folder, "media");
+    mkdirSync(media);
+    const open = await run("src/db/backup-cli.ts", ["media/open.db"], { MEDIA_PATH: media });
+    expect(open).toMatchObject({ code: 1, output: expect.stringContaining("anyone can download") });
+    expect(existsSync(join(media, "open.db"))).toBe(false);
   });
 
   it("gives an account a new password and ends its sessions", async () => {
