@@ -98,20 +98,19 @@ export class AuthService {
   }
 
   /**
-   * For the operator: lets this account manage the catalogue and the accounts.
-   * Makes the account when there is none, with a random password, which is returned.
+   * For the operator: an administrator with a random password, which is returned.
+   * An account that has this email already gets that password too, and is signed
+   * out everywhere. `name` is only for a new account.
    */
-  async makeAdmin(email: string, name: string): Promise<string | undefined> {
-    if (await this.users.setRole(email, "admin")) return undefined;
+  async makeAdmin(email: string, name: string): Promise<string> {
     const password = randomBytes(12).toString("base64url");
-    await this.register({ name, email, password });
-    await this.users.setRole(email, "admin");
+    await this.users.makeAdmin({ name, email, passwordHash: await hashPassword(password) });
     return password;
   }
 
   /** The account itself stays. Counts from the next request on. */
   async revokeAdmin(email: string): Promise<void> {
-    if (!(await this.users.setRole(email, "user"))) {
+    if (!(await this.users.revokeAdmin(email))) {
       throw new HttpError(404, "No account has this email");
     }
   }

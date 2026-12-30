@@ -14,7 +14,8 @@
 - `/moveSongInPlaylist` changes the order of a playlist.
 - `/countPlay` counts that a song was listened to, and albums come with `plays`.
 - `/admin/…` manages songs, artists, albums, categories, uploads and accounts, and
-  answers with figures. `npm run admin:create` makes an administrator.
+  answers with figures. `npm run admin:create` makes an administrator, always
+  with a new password.
 - Items can be hidden from the app without deleting them, and accounts locked.
 - `npm run password:reset` gives an account a new random password.
 - `npm run database:backup` copies the database while the server is running.

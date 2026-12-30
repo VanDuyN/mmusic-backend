@@ -158,31 +158,56 @@ describe("the programs", () => {
     expect((await run(reset, ["not an email"])).code).toBe(2);
   });
 
-  it("makes an administrator of a new or an existing account, and takes it back", async () => {
+  describe("admin:create", () => {
     const create = "src/create-admin-cli.ts";
     const email = "an@example.com";
-    const made = await run(create, ["An@Example.com"]);
-    expect(made.code).toBe(0);
-    const password = /^Password: (\S+)$/m.exec(made.output)?.[1];
+    const passwordIn = (output: string) => /^New password: (\S+)$/m.exec(output)?.[1];
 
-    const { url } = await startServer();
-    const login = await fetch(`${url}/login`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password }),
+    async function startWithAccounts() {
+      const { url } = await startServer();
+      const post = (path: string, body: object) =>
+        fetch(`${url}/${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      const login = async (password: string | undefined) => {
+        const answer = await post("login", { email, password });
+        const { token } = (await answer.json()) as { token?: string };
+        return { status: answer.status, token };
+      };
+      const statusOfMe = async (token: string | undefined) =>
+        (await fetch(`${url}/admin/me`, { headers: { authorization: `Bearer ${token}` } })).status;
+      return { post, login, statusOfMe };
+    }
+
+    it("makes a new account, and takes the role back", async () => {
+      const made = await run(create, ["An@Example.com"]);
+      expect(made.code).toBe(0);
+      const { login, statusOfMe } = await startWithAccounts();
+      const { token } = await login(passwordIn(made.output));
+      expect(await statusOfMe(token)).toBe(200);
+
+      expect((await run(create, [email, "--revoke"])).code).toBe(0);
+      expect(await statusOfMe(token)).toBe(403);
+      expect((await run(create, ["binh@example.com", "--revoke"])).code).toBe(1);
+      expect((await run(create, ["not an email"])).code).toBe(2);
     });
-    const { token } = (await login.json()) as { token: string };
-    const me = () => fetch(`${url}/admin/me`, { headers: { authorization: `Bearer ${token}` } });
-    expect((await me()).status).toBe(200);
 
-    expect(await run(create, [email, "--revoke"])).toMatchObject({ code: 0 });
-    expect((await me()).status).toBe(403);
-    const again = await run(create, [email]);
-    expect(again.output).toContain("keeps its password");
-    expect((await me()).status).toBe(200);
+    it("leaves nothing to whoever signed up with the email before", async () => {
+      const { post, login, statusOfMe } = await startWithAccounts();
+      const old = "the password of a stranger";
+      expect((await post("register", { name: "Stranger", email, password: old })).ok).toBe(true);
+      const { token } = await login(old);
+      expect(await statusOfMe(token)).toBe(403);
 
-    expect((await run(create, ["binh@example.com", "--revoke"])).code).toBe(1);
-    expect((await run(create, ["not an email"])).code).toBe(2);
+      const { code, output } = await run(create, [email]);
+      expect(code).toBe(0);
+      expect((await login(old)).status).toBe(401);
+      expect(await statusOfMe(token)).toBe(401);
+      const { token: renewed } = await login(passwordIn(output));
+      expect(await statusOfMe(renewed)).toBe(200);
+    });
   });
 
   it("imports a catalogue, and says what is wrong with a bad one", async () => {
