@@ -81,7 +81,9 @@ some thousand songs; a much larger catalogue would need a list that is kept read
 - **A playlist** is private until its owner asks for a share code
   (`playlists.share_code`): 96 random bits, not the id. Whoever has the code reads
   the name and the songs as they are now, and nothing about the owner. Taking the
-  code back closes every link that was sent; sharing again makes a new code.
+  code back closes every link that was sent; sharing again makes a new code. The
+  links are closed while the owner's account is locked, and work again when it is
+  unlocked.
 - **The link** is a page of this server, `/s/songs/<id>` or `/s/playlists/<code>`,
   because chat apps only make web addresses clickable. Its button opens the app
   with `mmusic://open/songs/<id>` or `mmusic://open/shared/<code>`. The page has no
@@ -90,8 +92,8 @@ some thousand songs; a much larger catalogue would need a list that is kept read
 Limits: a link works only where this server can be reached, so one made on a local
 network stays there. Links do not open the app without the button: that needs App
 Links and Universal Links, which need a domain with https. Any app can claim the
-`mmusic` scheme, so nothing secret may ever travel over it. The request log holds the
-paths, and so the codes of playlists that were opened in a browser.
+`mmusic` scheme, so nothing secret may ever travel over it. The request log leaves
+the codes out; a proxy in front of the server keeps its own log, which does not.
 
 Dependencies are passed as function arguments and put together in one place,
 `app.ts`. There is no container: the graph is a dozen lines long.

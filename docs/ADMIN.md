@@ -52,6 +52,7 @@ curl -X POST http://localhost:3000/admin/uploads/audio \
   the server must allow bodies of that size. An uploaded file is deleted with
   the last item that has it; one that was uploaded and never used stays.
 - **Playlists** are private unless their owner shares them, so an administrator
-  sees how many somebody has and not what is in them.
+  sees how many somebody has and not what is in them. Locking an account closes
+  its shared playlists until it is unlocked.
 - **Administrators** cannot be locked. Take the role back first:
   `npm run admin:create -- them@example.com --revoke`.

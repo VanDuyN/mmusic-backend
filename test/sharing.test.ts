@@ -82,6 +82,19 @@ describe("shared playlists", () => {
     await open(code).expect(200);
   });
 
+  it("are closed while their owner is locked, and open again afterwards", async () => {
+    const { app, db, share, open } = await setup();
+    const code = await share();
+    const lock = (locked: 0 | 1) => db.updateTable("users").set({ locked }).execute();
+    await lock(1);
+    await open(code).expect(404);
+    const page = await request(app).get(`/s/playlists/${code}`).expect(404);
+    expect(page.text).not.toContain("Running");
+    await lock(0);
+    await open(code).expect(200);
+    await request(app).get(`/s/playlists/${code}`).expect(200);
+  });
+
   it("do not open with their id", async () => {
     const { id, share, open } = await setup();
     await share();
