@@ -74,6 +74,11 @@ function isInside(folder: string, path: string): boolean {
   return way !== ".." && !way.startsWith(`..${sep}`) && !isAbsolute(way);
 }
 
+/** Whether anyone can download this file: it is in a folder the server serves. */
+export function isPublic(path: string, mediaPath: string): boolean {
+  return [mediaPath, bundledMediaPath].some((folder) => isInside(folder, path));
+}
+
 /** Reads and validates the environment. Blank values count as "not set". */
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const present = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ""));
@@ -88,8 +93,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   }
 
   const mediaPath = resolve(env.MEDIA_PATH ?? bundledMediaPath);
-  // Everything in these folders can be downloaded by anyone.
-  if ([mediaPath, bundledMediaPath].some((folder) => isInside(folder, env.DATABASE_PATH))) {
+  if (isPublic(env.DATABASE_PATH, mediaPath)) {
     throw new Error("DATABASE_PATH is inside the media folder, which is public. Move one of them.");
   }
 

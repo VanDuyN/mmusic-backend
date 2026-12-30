@@ -1,4 +1,4 @@
-import { loadConfig, loadEnvFile } from "../config.js";
+import { isPublic, loadConfig, loadEnvFile } from "../config.js";
 import { BackupError, backupDatabase } from "./backup.js";
 
 const [target, ...rest] = process.argv.slice(2);
@@ -7,7 +7,11 @@ if (!target || target.startsWith("-") || rest.length > 0) {
   process.exit(2);
 }
 loadEnvFile();
-const { databasePath } = loadConfig();
+const { databasePath, mediaPath } = loadConfig();
+if (isPublic(target, mediaPath)) {
+  console.error(`${target} is inside the media folder, where anyone can download it`);
+  process.exit(1);
+}
 try {
   backupDatabase(databasePath, target);
   console.log(`${databasePath} copied to ${target}`);
