@@ -20,7 +20,8 @@ try {
   } else {
     const password = await auth.makeAdmin(email, "Administrator");
     console.log(`${email} is an administrator.`);
-    console.log(password ? `Password: ${password}` : "The account keeps its password.");
+    console.log(`New password: ${password}`);
+    console.log("An older password no longer works, and every device is signed out.");
   }
 } catch (error) {
   if (!(error instanceof HttpError)) throw error;

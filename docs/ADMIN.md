@@ -7,7 +7,8 @@ accounts. The app does not use it. All paths, requests and responses are at
 ## Set up
 
 1. Make an administrator: `npm run admin:create -- you@example.com`. It prints
-   the password of a new account once.
+   a new password, once. If somebody signed up with that email before, their
+   password and sign-ins stop working; what they named the account stays.
 2. Name the address of the website in `CORS_ORIGINS`, such as
    `http://localhost:5173`. Without it, browsers refuse the answers.
 3. To upload files in Docker, give the server a media folder it can write to,

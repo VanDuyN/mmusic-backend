@@ -49,11 +49,30 @@ export class UsersRepository {
       .executeTakeFirst();
   }
 
-  /** Returns false when no account has this email. An administrator is never locked. */
-  async setRole(email: string, role: Role): Promise<boolean> {
+  /**
+   * Makes the account, or takes over the one that has this email: whoever signed
+   * up with it never proved that it is theirs, so their password and sessions
+   * must not become an administrator's. All of it happens or nothing does.
+   */
+  makeAdmin(input: { name: string; email: string; passwordHash: string }): Promise<void> {
+    const { name, email, passwordHash } = input;
+    const admin = { password_hash: passwordHash, role: "admin", locked: 0 } as const;
+    return this.db.transaction().execute(async (trx) => {
+      const { id } = await trx
+        .insertInto("users")
+        .values({ id: randomUUID(), name, email, ...admin })
+        .onConflict((conflict) => conflict.column("email").doUpdateSet(admin))
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      await trx.deleteFrom("sessions").where("user_id", "=", id).execute();
+    });
+  }
+
+  /** Returns false when no account has this email. */
+  async revokeAdmin(email: string): Promise<boolean> {
     const { numUpdatedRows } = await this.db
       .updateTable("users")
-      .set(role === "admin" ? { role, locked: 0 } : { role })
+      .set({ role: "user" })
       .where("email", "=", email)
       .executeTakeFirst();
     return numUpdatedRows > 0n;

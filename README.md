@@ -120,8 +120,10 @@ npm run admin:create -- you@example.com
 docker exec <container> node dist/create-admin-cli.js you@example.com
 ```
 
-A new account gets a random password, printed once. An account that exists keeps
-its own. `--revoke` takes the role back. There is no other way to get it: no
+It prints a random password, once. An account that already has this email gets
+the new password as well and is signed out everywhere: sign-up does not check
+who owns an address, so somebody else may have made it. `--revoke` takes the
+role back. There is no other way to get it: no
 request to the API makes an administrator.
 
 ## A forgotten password

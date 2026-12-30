@@ -7,6 +7,7 @@ import { onTestFinished } from "vitest";
 import { createApp } from "../src/app.js";
 import { type Config, loadConfig } from "../src/config.js";
 import { type Database, openDatabase } from "../src/db/database.js";
+import { hashPassword } from "../src/modules/auth/passwords.js";
 import { UsersRepository } from "../src/modules/auth/users.repository.js";
 import { seed } from "../src/seed/seed.js";
 
@@ -29,7 +30,10 @@ export async function signUp(
   account = { name: "Linh", email: "linh@example.com", password: "a long password" },
 ) {
   await request(app).post("/register").send(account).expect(201);
-  const { email, password } = account;
+  return signIn(app, account);
+}
+
+async function signIn(app: Express, { email, password }: { email: string; password: string }) {
   const res = await request(app).post("/login").send({ email, password }).expect(200);
   const token: string = res.body.token;
   return { token, email, auth: { Authorization: `Bearer ${token}` } };
@@ -38,9 +42,10 @@ export async function signUp(
 const administrator = { name: "Admin", email: "admin@example.com", password: "a long password" };
 
 export async function signUpAdmin(app: Express, db: Database) {
-  const account = await signUp(app, administrator);
-  await new UsersRepository(db).setRole(account.email, "admin");
-  return account;
+  const { name, email, password } = administrator;
+  const passwordHash = await hashPassword(password);
+  await new UsersRepository(db).makeAdmin({ name, email, passwordHash });
+  return signIn(app, { email, password });
 }
 
 /** A folder that is gone after the test. */
