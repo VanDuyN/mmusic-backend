@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "kysely";
 import type { Database } from "../../db/database.js";
+import { songIsVisible } from "../../db/visible.js";
 
 export interface Playlist {
   _id: string;
@@ -8,7 +9,10 @@ export interface Playlist {
   songs: string[];
 }
 
-/** Every call names the owner, so nobody reaches the playlists of another. */
+/**
+ * Every call names the owner, so nobody reaches the playlists of another. A song
+ * that was hidden keeps its place, but is not in the answers.
+ */
 export class PlaylistsRepository {
   constructor(private readonly db: Database) {}
 
@@ -23,8 +27,10 @@ export class PlaylistsRepository {
     const songs = await this.db
       .selectFrom("playlist_songs")
       .innerJoin("playlists", "playlists.id", "playlist_songs.playlist_id")
+      .innerJoin("songs", "songs.id", "song_id")
       .select(["playlist_id", "song_id"])
       .where("user_id", "=", userId)
+      .where(songIsVisible)
       .orderBy("position")
       .execute();
     const byPlaylist = Map.groupBy(songs, (row) => row.playlist_id);
@@ -45,8 +51,10 @@ export class PlaylistsRepository {
     if (!playlist) return undefined;
     const songs = await this.db
       .selectFrom("playlist_songs")
+      .innerJoin("songs", "songs.id", "song_id")
       .select("song_id")
       .where("playlist_id", "=", id)
+      .where(songIsVisible)
       .orderBy("position")
       .execute();
     return { _id: id, name: playlist.name, songs: songs.map((row) => row.song_id) };
@@ -145,7 +153,8 @@ export class PlaylistsRepository {
       const rows = await trx
         .selectFrom("playlist_songs")
         .innerJoin("playlists", "playlists.id", "playlist_songs.playlist_id")
-        .select("song_id")
+        .innerJoin("songs", "songs.id", "song_id")
+        .select(["song_id", songIsVisible.as("visible")])
         .where("playlist_id", "=", id)
         .where("user_id", "=", userId)
         .orderBy("position")
@@ -153,7 +162,10 @@ export class PlaylistsRepository {
       const songs = rows.map((row) => row.song_id);
       const others = songs.filter((song) => song !== songId);
       if (others.length === songs.length) return;
-      const moved = others.toSpliced(to, 0, songId);
+      // `to` counts the songs the app shows.
+      const next = rows.filter((row) => row.visible && row.song_id !== songId)[to];
+      const place = next ? others.indexOf(next.song_id) : others.length;
+      const moved = others.toSpliced(place, 0, songId);
       for (const [position, song] of moved.entries()) {
         await trx
           .updateTable("playlist_songs")

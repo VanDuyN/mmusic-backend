@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import type { Database } from "../../db/database.js";
+import { songIsVisible } from "../../db/visible.js";
 
 export class FavouritesRepository {
   constructor(private readonly db: Database) {}
@@ -38,12 +39,14 @@ export class FavouritesRepository {
       .execute();
   }
 
-  /** Song ids, most recently added first. */
+  /** Song ids, most recently added first. Those of hidden songs are left out. */
   async songIds(userId: string): Promise<string[]> {
     const rows = await this.db
       .selectFrom("favourites")
+      .innerJoin("songs", "songs.id", "song_id")
       .select("song_id")
       .where("user_id", "=", userId)
+      .where(songIsVisible)
       .orderBy("created_at", "desc")
       .orderBy("song_id")
       .execute();

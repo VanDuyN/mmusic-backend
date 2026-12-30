@@ -16,6 +16,14 @@ export function authenticate(auth: AuthService): RequestHandler {
   };
 }
 
+/** Goes after `authenticate`. The role is read again for every request. */
+export const requireAdmin: RequestHandler = (req, _res, next) => {
+  if (currentSession(req).user.role !== "admin") {
+    throw new HttpError(403, "Only administrators can do this");
+  }
+  next();
+};
+
 export function currentSession(req: Request): Session {
   const session = signedIn.get(req);
   if (!session) throw new Error("currentSession() used on a route without authenticate()");

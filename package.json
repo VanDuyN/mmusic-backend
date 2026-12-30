@@ -14,6 +14,7 @@
     "seed": "tsx --disable-warning=ExperimentalWarning scripts/seed.ts",
     "catalogue:import": "tsx --disable-warning=ExperimentalWarning src/seed/import-cli.ts",
     "database:backup": "tsx --disable-warning=ExperimentalWarning src/db/backup-cli.ts",
+    "admin:create": "tsx --disable-warning=ExperimentalWarning src/create-admin-cli.ts",
     "password:reset": "tsx --disable-warning=ExperimentalWarning src/reset-password-cli.ts",
     "media:generate": "tsx scripts/generate-media.ts",
     "typecheck": "tsc --noEmit",

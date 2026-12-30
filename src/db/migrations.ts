@@ -105,6 +105,15 @@ export const migrations: Record<string, Migration> = {
     `CREATE INDEX album_songs_by_song ON album_songs (song_id)`,
   ),
   "007_plays": statements(`ALTER TABLE songs ADD COLUMN plays INTEGER NOT NULL DEFAULT 0`),
+  "008_admin": statements(
+    `ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'
+       CHECK (role IN ('user', 'admin'))`,
+    `ALTER TABLE users ADD COLUMN locked INTEGER NOT NULL DEFAULT 0 CHECK (locked IN (0, 1))`,
+    ...["artists", "categories", "songs", "albums"].map(
+      (table) =>
+        `ALTER TABLE ${table} ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1))`,
+    ),
+  ),
 };
 
 function statements(...ddl: string[]): Migration {

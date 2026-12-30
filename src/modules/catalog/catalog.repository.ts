@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import type { Database } from "../../db/database.js";
+import { albumIsVisible, songIsVisible } from "../../db/visible.js";
 import { foldText } from "../../lib/fold-text.js";
 
 export interface Artist {
@@ -44,13 +45,15 @@ function matches(q: string) {
   return sql<boolean>`(
     instr(fold_text(songs.name), ${text}) > 0
     OR EXISTS (SELECT 1 FROM song_artists JOIN artists ON artists.id = song_artists.artist_id
-               WHERE song_artists.song_id = songs.id AND instr(fold_text(artists.name), ${text}) > 0)
+               WHERE song_artists.song_id = songs.id AND artists.hidden = 0
+                 AND instr(fold_text(artists.name), ${text}) > 0)
   )`;
 }
 
 /** In the order they were added, which is how the app shows them. */
 const byInsertion = sql`rowid`;
 
+/** Leaves out what an administrator hid. */
 export class CatalogRepository {
   constructor(private readonly db: Database) {}
 
@@ -58,6 +61,7 @@ export class CatalogRepository {
     return this.db
       .selectFrom("artists")
       .select(["id", "name", "title", "image"])
+      .where("hidden", "=", 0)
       .orderBy(byInsertion)
       .execute();
   }
@@ -67,6 +71,7 @@ export class CatalogRepository {
       .selectFrom("artists")
       .select(["id", "name", "title", "image"])
       .where("id", "=", id)
+      .where("hidden", "=", 0)
       .executeTakeFirst();
   }
 
@@ -74,6 +79,7 @@ export class CatalogRepository {
     return this.db
       .selectFrom("categories")
       .select(["id", "name", "title", "image"])
+      .where("hidden", "=", 0)
       .orderBy(byInsertion)
       .execute();
   }
@@ -84,13 +90,15 @@ export class CatalogRepository {
       .select(["id", "name", "title", "image", "artist_id as artistId"])
       .select(
         sql<string>`(SELECT json_group_array(song_id ORDER BY position)
-                     FROM album_songs WHERE album_id = albums.id)`.as("songIds"),
+                     FROM album_songs JOIN songs ON songs.id = album_songs.song_id
+                     WHERE album_id = albums.id AND ${songIsVisible})`.as("songIds"),
       )
       .select(
         sql<number>`(SELECT coalesce(sum(songs.plays), 0)
                      FROM album_songs JOIN songs ON songs.id = album_songs.song_id
-                     WHERE album_id = albums.id)`.as("plays"),
+                     WHERE album_id = albums.id AND ${songIsVisible})`.as("plays"),
       )
+      .where(albumIsVisible)
       .orderBy(byInsertion)
       .execute();
     return rows.map((row) => ({ ...row, songIds: JSON.parse(row.songIds) as string[] }));
@@ -112,6 +120,7 @@ export class CatalogRepository {
     const { total } = await this.db
       .selectFrom("songs")
       .select((eb) => eb.fn.countAll<number>().as("total"))
+      .where(songIsVisible)
       .$if(q !== undefined, (query) => query.where(matches(q ?? "")))
       .executeTakeFirstOrThrow();
     return total;
@@ -121,7 +130,12 @@ export class CatalogRepository {
     return readSongs(
       this.selectSongs()
         .where("id", "in", (db) =>
-          db.selectFrom("song_artists").select("song_id").where("artist_id", "=", artistId),
+          db
+            .selectFrom("song_artists")
+            .innerJoin("artists", "artists.id", "artist_id")
+            .select("song_id")
+            .where("artist_id", "=", artistId)
+            .where("artists.hidden", "=", 0),
         )
         .orderBy(byInsertion),
     );
@@ -131,7 +145,12 @@ export class CatalogRepository {
     return readSongs(
       this.selectSongs()
         .where("id", "in", (db) =>
-          db.selectFrom("song_categories").select("song_id").where("category_id", "=", categoryId),
+          db
+            .selectFrom("song_categories")
+            .innerJoin("categories", "categories.id", "category_id")
+            .select("song_id")
+            .where("category_id", "=", categoryId)
+            .where("categories.hidden", "=", 0),
         )
         .orderBy(byInsertion),
     );
@@ -151,6 +170,7 @@ export class CatalogRepository {
       .updateTable("songs")
       .set((eb) => ({ plays: eb("plays", "+", 1) }))
       .where("id", "=", id)
+      .where(songIsVisible)
       .executeTakeFirst();
     return numUpdatedRows > 0n;
   }
@@ -160,6 +180,7 @@ export class CatalogRepository {
       .selectFrom("songs")
       .select("id")
       .where("id", "=", id)
+      .where(songIsVisible)
       .executeTakeFirst();
     return row !== undefined;
   }
@@ -170,10 +191,13 @@ export class CatalogRepository {
       .select(["id", "name", "audio", "image", "lyrics"])
       .select([
         sql<string>`(SELECT json_group_array(artist_id ORDER BY position)
-                     FROM song_artists WHERE song_id = songs.id)`.as("artistIds"),
+                     FROM song_artists JOIN artists ON artists.id = artist_id
+                     WHERE song_id = songs.id AND artists.hidden = 0)`.as("artistIds"),
         sql<string>`(SELECT json_group_array(category_id ORDER BY position)
-                     FROM song_categories WHERE song_id = songs.id)`.as("categoryIds"),
-      ]);
+                     FROM song_categories JOIN categories ON categories.id = category_id
+                     WHERE song_id = songs.id AND categories.hidden = 0)`.as("categoryIds"),
+      ])
+      .where(songIsVisible);
   }
 }
 

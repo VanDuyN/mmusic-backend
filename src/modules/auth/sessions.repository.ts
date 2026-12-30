@@ -8,7 +8,8 @@ export class SessionsRepository {
 
   /**
    * Returns the id, or undefined when the password was changed after `user` was
-   * read: a sign-in with the old one must not outlive the change.
+   * read: a sign-in with the old one must not outlive the change. The same goes
+   * for an account that was locked in the meantime.
    */
   async create(user: User, expiresAt: number): Promise<string | undefined> {
     await this.db
@@ -28,7 +29,8 @@ export class SessionsRepository {
             eb.val(expiresAt).as("expires_at"),
           ])
           .where("users.id", "=", user.id)
-          .where("users.password_hash", "=", user.passwordHash),
+          .where("users.password_hash", "=", user.passwordHash)
+          .where("users.locked", "=", 0),
       )
       .returning("id")
       .executeTakeFirst();
@@ -42,6 +44,7 @@ export class SessionsRepository {
       .select(USER_COLUMNS)
       .where("sessions.id", "=", id)
       .where("sessions.expires_at", ">", Date.now())
+      .where("users.locked", "=", 0)
       .executeTakeFirst();
   }
 

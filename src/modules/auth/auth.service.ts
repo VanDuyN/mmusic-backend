@@ -32,6 +32,8 @@ export class AuthService {
   async login(email: string, password: string): Promise<string> {
     const user = await this.users.findByEmail(email);
     const matches = await verifyPassword(password, user?.passwordHash ?? (await this.decoyHash));
+    // Only for whoever knows the password: others learn nothing about the account.
+    if (user?.locked && matches) throw new HttpError(403, "This account is locked");
     const sessionId =
       user && matches ? await this.sessions.create(user, this.newExpiry()) : undefined;
     if (!sessionId) throw new HttpError(401, "Incorrect email or password");
@@ -93,6 +95,25 @@ export class AuthService {
       throw new HttpError(409, "The account changed in the meantime, try again");
     }
     return password;
+  }
+
+  /**
+   * For the operator: lets this account manage the catalogue and the accounts.
+   * Makes the account when there is none, with a random password, which is returned.
+   */
+  async makeAdmin(email: string, name: string): Promise<string | undefined> {
+    if (await this.users.setRole(email, "admin")) return undefined;
+    const password = randomBytes(12).toString("base64url");
+    await this.register({ name, email, password });
+    await this.users.setRole(email, "admin");
+    return password;
+  }
+
+  /** The account itself stays. Counts from the next request on. */
+  async revokeAdmin(email: string): Promise<void> {
+    if (!(await this.users.setRole(email, "user"))) {
+      throw new HttpError(404, "No account has this email");
+    }
   }
 
   /** For good, with the favourites, playlists and sessions of the account. */
