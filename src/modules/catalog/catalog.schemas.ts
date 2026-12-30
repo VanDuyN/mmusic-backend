@@ -42,7 +42,10 @@ const song = z.object({
   idCastegory: z.array(z.string()),
   song: z.string().describe("Path of the audio file on this server"),
   image,
-  lirics: z.string(),
+  lirics: z.string().describe("The words alone, one line of the song per line"),
+  syncedLyrics: z
+    .string()
+    .describe("Lyrics with the time of each line, as in an LRC file, or empty"),
 });
 
 const answer = <T extends z.ZodType>(success: T) => z.object({ status: z.literal(true), success });

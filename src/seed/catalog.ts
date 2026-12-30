@@ -25,6 +25,8 @@ export interface SeedSong {
   artistIds: string[];
   categoryIds: string[];
   lyrics: string;
+  /** Has lyrics without times, as an example of that. */
+  isNotTimed?: true;
   /** Tempo and root note (MIDI number) for the generated placeholder track. */
   tone: { bpm: number; root: number; minor: boolean };
 }
@@ -99,6 +101,7 @@ export const songs: SeedSong[] = [
     artistIds: ["artist-may-ha", "artist-tram-dem"],
     categoryIds: ["category-indie", "category-lofi"],
     lyrics: "Gõ rồi lại xoá\nĐêm dài hơn màn hình\nMột dấu chấm lửng\nĐứng canh chừng một mình",
+    isNotTimed: true,
     tone: tone(80, 58, true),
   },
   {

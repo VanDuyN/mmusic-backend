@@ -91,9 +91,14 @@ export class AdminCatalogRepository {
   }
 
   saveSong(input: SongInput, id?: string): Promise<string | undefined> {
-    const { artistIds, categoryIds, hidden, ...values } = input;
+    const { artistIds, categoryIds, hidden, syncedLyrics, ...rest } = input;
+    const values = {
+      ...rest,
+      hidden: Number(hidden),
+      ...(syncedLyrics !== undefined && { synced_lyrics: syncedLyrics }),
+    };
     return this.db.transaction().execute(async (trx) => {
-      const saved = await save(trx, "songs", { ...values, hidden: Number(hidden) }, id);
+      const saved = await save(trx, "songs", values, id);
       if (!saved) return undefined;
       await trx.deleteFrom("song_artists").where("song_id", "=", saved).execute();
       await trx.deleteFrom("song_categories").where("song_id", "=", saved).execute();
@@ -225,7 +230,8 @@ const artistColumns = sql`id, name, title, image, hidden,
   (SELECT count(*) FROM song_artists WHERE artist_id = artists.id) AS songs,
   (SELECT count(*) FROM albums WHERE artist_id = artists.id) AS albums`;
 
-const songColumns = sql`id, name, audio, image, lyrics, hidden, plays,
+const songColumns = sql`id, name, audio, image, lyrics, synced_lyrics AS syncedLyrics,
+  hidden, plays,
   (SELECT count(*) FROM favourites WHERE song_id = songs.id) AS favourites,
   ${references(sql`song_artists JOIN artists ON artists.id = artist_id
     WHERE song_id = songs.id`)} AS artists,

@@ -122,6 +122,36 @@ describe("editing the catalogue", () => {
     expect(names(res.body.data.artists)).toEqual(["Hải Đăng"]);
   });
 
+  it("keeps synced lyrics until they are sent again", async () => {
+    const { admin, app } = await setup();
+    const song = { name: "Mới", audio: "audio/song-01.mp3", artistIds: ["artist-may-ha"] };
+    const syncedLyrics = "[00:01.00]Một\r\n[00:02.50]Hai";
+    const { body } = await admin("post", "/songs")
+      .send({ ...song, syncedLyrics })
+      .expect(201);
+    expect(body.data.syncedLyrics).toBe("[00:01.00]Một\n[00:02.50]Hai");
+    const seen = await request(app)
+      .post("/getSongByIds")
+      .send({ ids: [body.data.id] });
+    expect(seen.body.success).toMatchObject([
+      { lirics: "Một\nHai", syncedLyrics: "[00:01.00]Một\n[00:02.50]Hai" },
+    ]);
+
+    // What an administration from before this field sends.
+    const path = `/songs/${body.data.id}`;
+    const kept = await admin("put", path)
+      .send({ ...song, lyrics: "La la" })
+      .expect(200);
+    expect(kept.body.data).toMatchObject({
+      lyrics: "La la",
+      syncedLyrics: "[00:01.00]Một\n[00:02.50]Hai",
+    });
+    const removed = await admin("put", path)
+      .send({ ...song, syncedLyrics: "" })
+      .expect(200);
+    expect(removed.body.data.syncedLyrics).toBe("");
+  });
+
   it("keeps the order of an album's songs", async () => {
     const { admin } = await setup();
     const songIds = ["song-09", "song-02", "song-05"];
@@ -144,6 +174,8 @@ describe("editing the catalogue", () => {
       ["audio", ""],
       ["image", "images/absent.png"],
       ["lyrics", "x".repeat(30_001)],
+      ["syncedLyrics", "x".repeat(30_001)],
+      ["syncedLyrics", "[00:01.00]One\nTwo"],
       ["artistIds", []],
       ["artistIds", ["nobody"]],
       ["artistIds", ["artist-may-ha", "artist-may-ha"]],

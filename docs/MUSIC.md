@@ -33,11 +33,30 @@ again updates the items with the same id.
 | `image` | all | Path in the media folder. Without it the app shows a placeholder |
 | `audio` | songs | Required. Path in the media folder; web addresses are not accepted |
 | `lyrics` | songs | Lines separated by `\n` |
+| `syncedLyrics` | songs | The same with times, so that the app follows the song: see below |
 | `artistIds` | songs | At least one, the main artist first |
 | `categoryIds` | songs | May be left out |
 | `artistId`, `songIds` | albums | The songs in playing order |
 
 Every id must belong to an item in the same file.
+
+## Lyrics that follow the song
+
+`syncedLyrics` holds the text of an LRC file: a time in front of every line,
+from the start of the song. A line may have several times, and a time without
+words stands for a part without singing. Tags such as `[ar: Name]` are ignored.
+
+```
+[00:12.40]First line
+[00:16.00]
+[00:21.35][00:58.10]Chorus
+```
+
+In JSON this is one string with `\n` between the lines. Without `lyrics`, apps
+that cannot follow the song get the same words without times. Only use lyrics
+you have the right to publish.
+
+## By hand
 
 The same can be done by hand, one item at a time, through the
 [administration](ADMIN.md). Importing a file again overwrites what was edited

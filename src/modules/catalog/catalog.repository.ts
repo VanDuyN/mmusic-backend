@@ -27,6 +27,8 @@ export interface Song {
   audio: string;
   image: string;
   lyrics: string;
+  /** With the time of each line, in the LRC format, or empty. */
+  syncedLyrics: string;
   artistIds: string[];
   categoryIds: string[];
 }
@@ -203,7 +205,7 @@ export class CatalogRepository {
   private selectSongs() {
     return this.db
       .selectFrom("songs")
-      .select(["id", "name", "audio", "image", "lyrics"])
+      .select(["id", "name", "audio", "image", "lyrics", "synced_lyrics as syncedLyrics"])
       .select([
         sql<string>`(SELECT json_group_array(artist_id ORDER BY position)
                      FROM song_artists JOIN artists ON artists.id = artist_id

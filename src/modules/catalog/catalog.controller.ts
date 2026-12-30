@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import { withoutTimes } from "../../lib/lrc.js";
 import type { Album, Artist, Song } from "./catalog.repository.js";
 import { idBodySchema, idsBodySchema, songsQuerySchema } from "./catalog.schemas.js";
 import type { CatalogService } from "./catalog.service.js";
@@ -66,6 +67,8 @@ function songJson(song: Song) {
     idCastegory: song.categoryIds,
     song: song.audio,
     image: song.image,
-    lirics: song.lyrics,
+    // Apps from before the times show only this one.
+    lirics: song.lyrics || withoutTimes(song.syncedLyrics),
+    syncedLyrics: song.syncedLyrics,
   };
 }

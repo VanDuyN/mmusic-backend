@@ -1,6 +1,7 @@
 import type { Transaction } from "kysely";
 import { z } from "zod";
 import type { Schema } from "../db/schema.js";
+import { syncedLyrics } from "../lib/lrc.js";
 import { mediaPath } from "../lib/media-path.js";
 
 const id = z.string().trim().min(1).max(100);
@@ -21,6 +22,7 @@ export const catalogueSchema = z
           audio: mediaPath,
           image,
           lyrics: z.string().default(""),
+          syncedLyrics: syncedLyrics.default(""),
           artistIds: z.array(id).min(1),
           categoryIds: z.array(id).default([]),
         }),
@@ -80,7 +82,8 @@ export async function writeCatalogue(
     }
   }
 
-  for (const { id, artistIds, categoryIds, ...values } of catalogue.songs) {
+  for (const { id, artistIds, categoryIds, syncedLyrics, ...rest } of catalogue.songs) {
+    const values = { ...rest, synced_lyrics: syncedLyrics };
     await trx
       .insertInto("songs")
       .values({ id, ...values })

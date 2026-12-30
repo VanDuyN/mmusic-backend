@@ -47,6 +47,9 @@ curl -X POST http://localhost:3000/admin/uploads/audio \
 - **Deleting** is for good. A song also leaves albums, favourites and
   playlists. An artist can only be deleted when no album and no song would be
   left without one.
+- **Synced lyrics** (`syncedLyrics`) are the text of an LRC file, see
+  [MUSIC.md](MUSIC.md#lyrics-that-follow-the-song). A `PUT` without the field
+  leaves them as they are; an empty text removes them.
 - **Uploads** are pictures up to 5 MB (JPEG, PNG, WebP) and sound up to 50 MB
   (MP3, M4A, Ogg, FLAC, WAV), recognised by their content. A proxy in front of
   the server must allow bodies of that size. An uploaded file is deleted with

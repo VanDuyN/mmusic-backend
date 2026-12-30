@@ -128,6 +128,9 @@ export const migrations: Record<string, Migration> = {
     `ALTER TABLE playlists ADD COLUMN share_code TEXT`,
     `CREATE UNIQUE INDEX playlists_by_share_code ON playlists (share_code)`,
   ),
+  "011_synced_lyrics": statements(
+    `ALTER TABLE songs ADD COLUMN synced_lyrics TEXT NOT NULL DEFAULT ''`,
+  ),
 };
 
 function statements(...ddl: string[]): Migration {
