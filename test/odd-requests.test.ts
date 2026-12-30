@@ -48,7 +48,7 @@ describe("requests nobody planned for", () => {
     const good = {
       ...{ id: song, ids: [song], email, name: "Linh", password: "a long password" },
       ...{ currentPassword: "a long password", newPassword: "another password" },
-      ...{ songId: song, to: 0, clearedAt: 0, entries: [{ id: song, playedAt: 1 }] },
+      ...{ songId: song, to: 0, limit: 5, clearedAt: 0, entries: [{ id: song, playedAt: 1 }] },
     };
     const known = operation.body instanceof z.ZodObject ? Object.keys(operation.body.shape) : [];
     const bodies = [

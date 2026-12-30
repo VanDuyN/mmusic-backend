@@ -36,6 +36,9 @@ import { HistoryService } from "./modules/history/history.service.js";
 import { PlaylistsRepository } from "./modules/playlists/playlists.repository.js";
 import { playlistsRoutes } from "./modules/playlists/playlists.routes.js";
 import { PlaylistsService } from "./modules/playlists/playlists.service.js";
+import { SuggestionsRepository } from "./modules/suggestions/suggestions.repository.js";
+import { suggestionsRoutes } from "./modules/suggestions/suggestions.routes.js";
+import { SuggestionsService } from "./modules/suggestions/suggestions.service.js";
 
 export interface AppDependencies {
   config: Config;
@@ -84,6 +87,7 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   const favourites = new FavouritesService(new FavouritesRepository(db), catalog);
   const history = new HistoryService(new HistoryRepository(db));
   const playlists = new PlaylistsService(new PlaylistsRepository(db), catalog);
+  const suggestions = new SuggestionsService(new SuggestionsRepository(db), history, favourites);
   const media = new MediaService([config.mediaPath, bundledMediaPath]);
   const requireAuth = authenticate(auth);
 
@@ -101,6 +105,7 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   app.use(favouritesRoutes({ favourites, requireAuth }));
   app.use(historyRoutes({ history, requireAuth }));
   app.use(playlistsRoutes({ playlists, requireAuth }));
+  app.use(suggestionsRoutes({ suggestions, requireAuth }));
   app.use(
     adminRoutes({
       requireAuth,

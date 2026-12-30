@@ -59,6 +59,7 @@ describe("the API document", () => {
       "/addFavourite": { id: song._id, email },
       "/deleteFavourite": { id: song._id, email },
       "/syncHistory": { email, entries: [{ id: song._id, playedAt: 1 }] },
+      "/getSuggestedSongs": { email, limit: 5 },
       "/getAllPlaylist": { email },
       "/createPlaylist": { email, name: "Evening" },
       "/renamePlaylist": { email, id: playlist._id, name: "Morning" },
