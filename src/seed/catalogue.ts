@@ -1,14 +1,7 @@
 import type { Transaction } from "kysely";
 import { z } from "zod";
 import type { Schema } from "../db/schema.js";
-
-/** A path below the media folder, the way the app gets it: `audio/song.mp3`. */
-const mediaPath = z
-  .string()
-  .regex(/^[^/\\:?#%][^\\:?#%]*$/, "must be a path inside the media folder, such as audio/song.mp3")
-  .refine((path) => path.split("/").every((part) => part !== "" && !part.startsWith(".")), {
-    error: "must not contain empty parts or parts that start with a dot",
-  });
+import { mediaPath } from "../lib/media-path.js";
 
 const id = z.string().trim().min(1).max(100);
 const name = z.string().trim().min(1).max(200);

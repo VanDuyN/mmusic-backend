@@ -21,7 +21,13 @@ class FakeUsers
 
   async create(input: Pick<User, "name" | "email" | "passwordHash">) {
     if (await this.findByEmail(input.email)) return undefined;
-    const user: User = { ...input, id: `user-${this.rows.size + 1}`, image: "" };
+    const user: User = {
+      ...input,
+      id: `user-${this.rows.size + 1}`,
+      image: "",
+      role: "user",
+      locked: 0,
+    };
     this.rows.set(user.id, user);
     return user;
   }

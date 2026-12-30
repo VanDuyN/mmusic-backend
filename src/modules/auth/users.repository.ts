@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../db/database.js";
+import type { Role } from "../../db/schema.js";
 
 export interface User {
   id: string;
@@ -7,6 +8,9 @@ export interface User {
   email: string;
   passwordHash: string;
   image: string;
+  role: Role;
+  /** 1 when an administrator locked the account. */
+  locked: number;
 }
 
 export const USER_COLUMNS = [
@@ -15,6 +19,8 @@ export const USER_COLUMNS = [
   "users.email",
   "users.password_hash as passwordHash",
   "users.image",
+  "users.role",
+  "users.locked",
 ] as const;
 
 export class UsersRepository {
@@ -41,6 +47,16 @@ export class UsersRepository {
       .onConflict((conflict) => conflict.column("email").doNothing())
       .returning(USER_COLUMNS)
       .executeTakeFirst();
+  }
+
+  /** Returns false when no account has this email. An administrator is never locked. */
+  async setRole(email: string, role: Role): Promise<boolean> {
+    const { numUpdatedRows } = await this.db
+      .updateTable("users")
+      .set(role === "admin" ? { role, locked: 0 } : { role })
+      .where("email", "=", email)
+      .executeTakeFirst();
+    return numUpdatedRows > 0n;
   }
 
   /** Returns undefined when the account is gone. */

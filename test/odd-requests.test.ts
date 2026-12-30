@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { operations } from "../src/api-document.js";
 import { errorSchema, type Operation } from "../src/lib/openapi.js";
-import { createSeededApp, signUp } from "./helpers.js";
+import { createSeededApp, signUp, signUpAdmin } from "./helpers.js";
 
 /** Values an app could send where the server expects something else. */
 const odd: unknown[] = [
@@ -27,7 +27,10 @@ const odd: unknown[] = [
   JSON.parse('{"__proto__": {"admin": true}}'),
 ];
 
-const posts = operations.filter(({ method }) => method === "post");
+const posts = operations.filter(
+  ({ needsAdmin, file, method }) => !needsAdmin && !file && method === "post",
+);
+const forAdmins = operations.filter(({ needsAdmin, file }) => needsAdmin && !file);
 const noLimits = { apiLimit: 1e6, loginFailureLimit: 1e6, registerLimit: 1e6 };
 
 /** Every answer has the documented shape, and none is a failure of the server. */
@@ -58,6 +61,36 @@ describe("requests nobody planned for", () => {
         .set(auth)
         .send(body as object);
       check(answer, operation, JSON.stringify(body).slice(0, 200));
+    }
+    await db.destroy();
+  });
+
+  it.each(forAdmins)("$method $path answers them as documented", async (operation) => {
+    const { app, db } = await createSeededApp(noLimits);
+    const { auth } = await signUpAdmin(app, db);
+    const { method, path, body, query } = operation;
+    const url = path.replace(":id", path.includes("songs") ? "song-01" : "artist-may-ha");
+    const good = {
+      ...{ name: "New", audio: "audio/song-01.mp3", hidden: false },
+      ...{ artistId: "artist-may-ha", artistIds: ["artist-may-ha"] },
+    };
+    for (const field of body instanceof z.ZodObject ? Object.keys(body.shape) : []) {
+      for (const value of odd) {
+        const sent = { ...good, [field]: value };
+        check(await request(app)[method](url).set(auth).send(sent), operation, field);
+      }
+    }
+    for (const value of odd) {
+      const text = typeof value === "string" ? value.slice(0, 2000) : JSON.stringify(value);
+      const encoded = encodeURIComponent(text.toWellFormed());
+      for (const name of query ? Object.keys(query.shape) : []) {
+        const asked = `${url}?${name}=${encoded}`;
+        check(await request(app).get(asked).set(auth), operation, asked);
+      }
+      // An empty id is the address of the list.
+      if (!path.includes(":id") || text.trim() === "") continue;
+      const asked = path.replace(":id", encoded);
+      check(await request(app)[method](asked).set(auth).send(good), operation, asked);
     }
     await db.destroy();
   });

@@ -39,6 +39,10 @@ again updates the items with the same id.
 
 Every id must belong to an item in the same file.
 
+The same can be done by hand, one item at a time, through the
+[administration](ADMIN.md). Importing a file again overwrites what was edited
+there for the items the file has, except whether they are hidden.
+
 ## In Docker
 
 Mount the media folder and the file, and run the compiled command in the

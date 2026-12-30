@@ -39,7 +39,8 @@ export class PlaylistsService {
     await this.catalog.requireSong(songId);
     await this.playlists.addSong(userId, id, songId, MAX_SONGS);
     const changed = await this.require(userId, id);
-    if (!changed.songs.includes(songId) && changed.songs.length >= MAX_SONGS) {
+    // Not by its length: hidden songs take a place, but are not in the answer.
+    if (!changed.songs.includes(songId)) {
       throw new HttpError(409, `A playlist holds at most ${MAX_SONGS} songs`);
     }
     return changed;

@@ -9,3 +9,5 @@ backups/
 *.db
 *.db-*
 *.partial
+public/images/uploads/
+public/audio/uploads/

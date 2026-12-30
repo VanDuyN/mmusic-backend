@@ -1,5 +1,7 @@
 import type { Generated } from "kysely";
 
+export type Role = "user" | "admin";
+
 /** The tables as `migrations.ts` leaves them. Change both together. */
 export interface Schema {
   users: {
@@ -9,6 +11,9 @@ export interface Schema {
     password_hash: string;
     image: Generated<string>;
     created_at: Generated<string>;
+    role: Generated<Role>;
+    /** 1 when an administrator locked the account. */
+    locked: Generated<number>;
   };
   /** `expires_at` is in milliseconds. */
   sessions: { id: string; user_id: string; expires_at: number };
@@ -21,6 +26,7 @@ export interface Schema {
     image: string;
     lyrics: Generated<string>;
     plays: Generated<number>;
+    hidden: Generated<number>;
   };
   albums: Described & { artist_id: string };
   song_artists: { song_id: string; artist_id: string; position: number };
@@ -36,4 +42,6 @@ interface Described {
   name: string;
   title: Generated<string>;
   image: string;
+  /** 1 when an administrator took it out of the app. */
+  hidden: Generated<number>;
 }

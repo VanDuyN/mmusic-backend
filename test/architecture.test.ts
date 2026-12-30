@@ -40,7 +40,9 @@ describe("architecture", () => {
 
   it("keeps queries in repositories, migrations, the seed and the programs", () => {
     const mayQuery = (file: string) =>
-      /^(db|seed)\/|\.repository\.ts$|^(app|server|reset-password-cli)\.ts$/.test(file);
+      /^(db|seed)\/|\.repository\.ts$|^(app|server|reset-password-cli|create-admin-cli)\.ts$/.test(
+        file,
+      );
     const query = (target: string) => target.startsWith("kysely") || target.startsWith("db/");
     expect(breaches((file) => !mayQuery(file), query)).toEqual([]);
   });

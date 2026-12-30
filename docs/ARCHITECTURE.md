@@ -29,6 +29,12 @@ only routes and controllers know Express.
   `seed/` builds a query.
 - `test/architecture.test.ts` fails when an import breaks these rules.
 
+`modules/admin` has a repository and a service for each of its parts, and reads
+the catalogue's tables itself: unlike `catalog`, it sees hidden items and names
+fields as they should be. What the app may see is decided in one place,
+`db/visible.ts`. Every path below `/admin` passes `requireAdmin` before any
+route is looked up, so a new route cannot be left open.
+
 Dependencies are passed as function arguments and put together in one place,
 `app.ts`. There is no container: the graph is a dozen lines long.
 
