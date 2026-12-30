@@ -18,6 +18,10 @@ export class HistoryService {
       { entries: known, clearedAt: Math.min(clearedAt, now) },
       MAX_HISTORY,
     );
+    return this.read(userId);
+  }
+
+  read(userId: string): Promise<History> {
     return this.history.read(userId);
   }
 }

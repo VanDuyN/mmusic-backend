@@ -5,6 +5,7 @@ import { catalogOperations } from "./modules/catalog/catalog.openapi.js";
 import { favouritesOperations } from "./modules/favourites/favourites.openapi.js";
 import { historyOperations } from "./modules/history/history.openapi.js";
 import { playlistsOperations } from "./modules/playlists/playlists.openapi.js";
+import { suggestionsOperations } from "./modules/suggestions/suggestions.openapi.js";
 
 export const operations: Operation[] = [
   ...authOperations,
@@ -12,6 +13,7 @@ export const operations: Operation[] = [
   ...favouritesOperations,
   ...historyOperations,
   ...playlistsOperations,
+  ...suggestionsOperations,
   ...adminOperations,
   {
     method: "get",

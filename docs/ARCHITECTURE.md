@@ -6,8 +6,8 @@ feature. What is not built yet is listed in [ROADMAP.md](ROADMAP.md).
 ## In one paragraph
 
 A modular monolith: one Express process, split by business module (`auth`,
-`catalog`, `favourites`, `history`, `playlists`), and layered inside each module. A
-request passes through route, controller, service and repository. Only repositories know SQL,
+`catalog`, `favourites`, `history`, `playlists`, `suggestions`), and layered inside
+each module. A request passes through route, controller, service and repository. Only repositories know SQL,
 only routes and controllers know Express.
 
 ## Layers
@@ -48,6 +48,32 @@ all the songs a device has, each with the time it was last played, and:
 - a time in the future counts as now, because phone clocks can be ahead. A clock
   that is behind sorts its songs too low; nothing corrects that;
 - the 50 latest songs stay. Only the last time is kept for a song, not each play.
+
+### Suggestions
+
+`/getSuggestedSongs` is worked out anew for each request by one pure function,
+`modules/suggestions/suggest.ts`; nothing is stored or trained.
+
+1. **Weights.** Each song in the history weighs from 1 (played last) down in equal
+   steps to 1/n (the oldest of n songs). A favourite weighs 1 more.
+2. **Taste.** The weight of an artist or category is the sum of the weights of its
+   songs, divided by that of the strongest artist or category. So it is 0 to 1.
+3. **Points of a song** = 2 × its strongest artist + 1 × its strongest category.
+   The strongest and not the sum, or songs with many artists would always win.
+4. **Order.** The most points first. Each song already chosen of the same artist
+   halves the points, so one artist does not fill the list. Equal points: more
+   plays by everybody first, then the order of the catalogue. That is also what
+   somebody without history and favourites gets: the most played songs.
+5. **Known songs** (history and favourites) are left out, unless there are too few
+   others. Then come favourites that are not in the history, and then the history
+   from its oldest song on.
+
+Example: the history is *A* by An (pop), played last, and *B* by Bình (rock) before
+it. The weights are 1 and 1/2, so An = pop = 1 and Bình = rock = 0.5. A new rock song
+by An gets 2 × 1 + 0.5 = 2.5 points and a new pop song by Bình 2 × 0.5 + 1 = 2.
+
+Every request reads the artists, categories and plays of all songs. That is fine for
+some thousand songs; a much larger catalogue would need a list that is kept ready.
 
 Dependencies are passed as function arguments and put together in one place,
 `app.ts`. There is no container: the graph is a dozen lines long.
