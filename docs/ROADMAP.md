@@ -60,6 +60,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Nhập nhạc thật từ file JSON | Dữ liệu mẫu chỉ là tiếng tổng hợp | xong, `feat/import-catalogue` |
 | Đổi thứ tự bài trong danh sách phát | Chỉ thêm được vào cuối | xong, `feat/reorder-playlist` |
 | Đếm lượt nghe | App có mục "Album nghe nhiều" mà không nơi nào đếm | xong, `feat/play-counts` |
+| Quản trị nội dung và tài khoản | Trước đây chỉ đổi được danh mục bằng lệnh nhập, không khoá được tài khoản nào | API xong, `feature/admin-api`; trang web là dự án riêng |
 
 ## Tài liệu
 

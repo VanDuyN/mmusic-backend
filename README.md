@@ -44,6 +44,8 @@ default. For a phone, the app's README explains how to set the address.
 - **Media**: images and audio as static files, with range requests, so a player
   can seek.
 - **Your own music**: [import it from a JSON file](docs/MUSIC.md).
+- **Administration**: manage the catalogue, upload files, lock accounts and see
+  figures over [`/admin`](docs/ADMIN.md), for a website of its own.
 - **Limits**: failed sign-ins, sign-ups and requests per address.
 - **Operations**: `/health`, one JSON log line per request with an id the client
   also gets, graceful shutdown, versioned migrations.
@@ -63,13 +65,14 @@ the requests, so it does not drift from the code.
 | Catalogue | `/getAllArist` `/getAllSong` `/getAllCategory` `/getAllAlbum` `/getArtistById` `/getSongByIdArtist` `/getSongByIdCategory` `/getSongByIds` `/countPlay` |
 | Favourites | `/checkFavourite` `/addFavourite` `/deleteFavourite` `/getAllFavourite` |
 | Playlists | `/getAllPlaylist` `/createPlaylist` `/renamePlaylist` `/addSongToPlaylist` `/removeSongFromPlaylist` `/moveSongInPlaylist` `/deletePlaylist` |
+| Administration | `/admin/…`, see [docs/ADMIN.md](docs/ADMIN.md) |
 
 Listening needs no account, so neither does `/countPlay`: the numbers rank
 albums, they are not proof of how many people listened.
 
 The app existed before this backend, so the paths keep its names, misspellings
 included (`/getAllArist`, `lirics`). The four `/getAll…` paths of the catalogue
-are `GET`; everything else in the table is `POST` with a JSON body.
+are `GET`; everything else outside `/admin` is `POST` with a JSON body.
 
 ```sh
 curl http://localhost:3000/getAllSong
@@ -110,6 +113,17 @@ The server speaks plain HTTP. In production, put it behind a proxy that adds
 HTTPS (a release build of the app refuses anything else) and set
 `TRUST_PROXY_HOPS`.
 
+## An administrator
+
+```sh
+npm run admin:create -- you@example.com
+docker exec <container> node dist/create-admin-cli.js you@example.com
+```
+
+A new account gets a random password, printed once. An account that exists keeps
+its own. `--revoke` takes the role back. There is no other way to get it: no
+request to the API makes an administrator.
+
 ## A forgotten password
 
 The server sends no email, so nobody can reset a password on their own. The
@@ -125,8 +139,9 @@ Make sure that whoever asks really owns the account: the server cannot tell.
 
 ## Backup
 
-Everything the server stores is in one SQLite file. This copies it into a new
-file while the server keeps running, and checks the copy:
+Accounts and the catalogue are in one SQLite file; uploaded pictures and songs
+are in the media folder, so copy that as well. This copies the database into
+a new file while the server keeps running, and checks the copy:
 
 ```sh
 npm run database:backup -- backups/2026-12-30.db
@@ -142,7 +157,7 @@ disk. To restore, stop the server, remove `mmusic.db-wal` and
 
 ```
 src/
-  modules/      auth, catalog, favourites, playlists; each with its
+  modules/      auth, catalog, favourites, playlists, admin; each with its
                 routes, controller, service, repository and schemas
   db/           schema and migrations
   middleware/   errors, request log, limits
@@ -163,6 +178,7 @@ the rules.
 | `npm run test:coverage` | All tests, and which lines they run. Fails under the limits in `vitest.config.ts` |
 | `npm run lint`, `npm run typecheck` | Biome, TypeScript |
 | `npm run build`, `npm start` | Compile and run without development tools |
+| `npm run admin:create -- <email>` | Make an administrator |
 | `npm run seed` | Write the demo catalogue again |
 | `npm run catalogue:import -- file.json` | Load your own |
 
@@ -172,7 +188,6 @@ CI runs lint, types, tests and build, then builds the Docker image and starts it
 
 - Email verification and password reset. Both need a mail service; anyone can
   sign up with an address that is not theirs.
-- An admin interface. The catalogue changes through the import command.
 - More than one server process on the same database: the request limits are
   counted in memory.
 
