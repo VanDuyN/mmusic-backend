@@ -15,8 +15,7 @@ async function setup(overrides: Partial<Config> = {}) {
   const { auth } = await signUpAdmin(app, db);
   const admin = (method: Method, path: string) => request(app)[method](`/admin${path}`).set(auth);
   const upload = (kind: "image" | "audio", body: Buffer) =>
-    // As browsers do. Otherwise the server hangs up on a file it refuses, before all is sent.
-    admin("post", `/uploads/${kind}`).set("connection", "keep-alive").type("bin").send(body);
+    admin("post", `/uploads/${kind}`).type("bin").send(body);
   return { app, db, admin, upload, mediaPath };
 }
 
@@ -303,13 +302,21 @@ describe("uploads", () => {
 
   it("counts a body that does not say how long it is", async () => {
     const { admin, mediaPath } = await setup();
-    const test = admin("post", "/uploads/image")
-      .set("connection", "keep-alive")
-      .set("transfer-encoding", "chunked");
+    const test = admin("post", "/uploads/image").set("transfer-encoding", "chunked");
     const piece = Buffer.alloc(1024 * 1024, files.png);
     for (let sent = 0; sent < 6; sent++) test.write(piece);
     await test.expect(413);
     expect(readdirSync(join(mediaPath, "images/uploads"))).toEqual([]);
+  });
+
+  it.each(["close", "keep-alive"])("answers a file that is too large: %s", async (connection) => {
+    const { upload } = await setup();
+    const started = performance.now();
+    await upload("image", Buffer.alloc(20 * 1024 * 1024))
+      .set("connection", connection)
+      .expect(413);
+    // A connection left busy is let go after five seconds at best.
+    expect(performance.now() - started).toBeLessThan(4_000);
   });
 
   it("says so when the server cannot store files", async () => {
