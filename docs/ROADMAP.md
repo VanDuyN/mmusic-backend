@@ -61,6 +61,7 @@ Những gì backend còn thiếu, xếp theo nhóm. Trạng thái: **xong** (kè
 | Đổi thứ tự bài trong danh sách phát | Chỉ thêm được vào cuối | xong, `feat/reorder-playlist` |
 | Đếm lượt nghe | App có mục "Album nghe nhiều" mà không nơi nào đếm | xong, `feat/play-counts` |
 | Quản trị nội dung và tài khoản | Trước đây chỉ đổi được danh mục bằng lệnh nhập, không khoá được tài khoản nào | API xong, `feature/admin-api`; trang web là dự án riêng |
+| Tìm theo từng từ, tên khớp đầu lên trước | App chuyển sang tìm qua máy chủ, mà máy chủ chỉ khớp nguyên cụm nên kém hơn tìm trên máy | xong, `feature/search-words` |
 
 ## Tài liệu
 
