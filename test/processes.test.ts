@@ -158,6 +158,33 @@ describe("the programs", () => {
     expect((await run(reset, ["not an email"])).code).toBe(2);
   });
 
+  it("makes an administrator of a new or an existing account, and takes it back", async () => {
+    const create = "src/create-admin-cli.ts";
+    const email = "an@example.com";
+    const made = await run(create, ["An@Example.com"]);
+    expect(made.code).toBe(0);
+    const password = /^Password: (\S+)$/m.exec(made.output)?.[1];
+
+    const { url } = await startServer();
+    const login = await fetch(`${url}/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const { token } = (await login.json()) as { token: string };
+    const me = () => fetch(`${url}/admin/me`, { headers: { authorization: `Bearer ${token}` } });
+    expect((await me()).status).toBe(200);
+
+    expect(await run(create, [email, "--revoke"])).toMatchObject({ code: 0 });
+    expect((await me()).status).toBe(403);
+    const again = await run(create, [email]);
+    expect(again.output).toContain("keeps its password");
+    expect((await me()).status).toBe(200);
+
+    expect((await run(create, ["binh@example.com", "--revoke"])).code).toBe(1);
+    expect((await run(create, ["not an email"])).code).toBe(2);
+  });
+
   it("imports a catalogue, and says what is wrong with a bad one", async () => {
     const file = join(folder, "catalogue.json");
     writeFileSync(file, JSON.stringify({ artists: [{ id: "a1", name: "An" }] }));

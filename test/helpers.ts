@@ -1,8 +1,13 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Express } from "express";
 import request from "supertest";
+import { onTestFinished } from "vitest";
 import { createApp } from "../src/app.js";
 import { type Config, loadConfig } from "../src/config.js";
-import { openDatabase } from "../src/db/database.js";
+import { type Database, openDatabase } from "../src/db/database.js";
+import { UsersRepository } from "../src/modules/auth/users.repository.js";
 import { seed } from "../src/seed/seed.js";
 
 /** A fresh app on an in-memory database, so tests never share state. */
@@ -29,3 +34,24 @@ export async function signUp(
   const token: string = res.body.token;
   return { token, email, auth: { Authorization: `Bearer ${token}` } };
 }
+
+const administrator = { name: "Admin", email: "admin@example.com", password: "a long password" };
+
+export async function signUpAdmin(app: Express, db: Database) {
+  const account = await signUp(app, administrator);
+  await new UsersRepository(db).setRole(account.email, "admin");
+  return account;
+}
+
+/** A folder that is gone after the test. */
+export function temporaryFolder(): string {
+  const folder = mkdtempSync(join(tmpdir(), "mmusic-test-"));
+  onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
+  return folder;
+}
+
+/** The smallest bodies that pass for a file of their type. */
+export const files = {
+  png: Buffer.from("\x89PNG\r\n\x1a\n and a picture", "latin1"),
+  mp3: Buffer.from("ID3 and some sound", "latin1"),
+};

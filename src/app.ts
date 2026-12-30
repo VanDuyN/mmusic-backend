@@ -12,6 +12,13 @@ import { createLogger } from "./lib/logger.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import { apiLimiter, loginLimiter, registerLimiter } from "./middleware/rate-limit.js";
 import { requestLog } from "./middleware/request-log.js";
+import { adminRoutes } from "./modules/admin/admin.routes.js";
+import { AdminCatalogRepository } from "./modules/admin/admin-catalog.repository.js";
+import { AdminCatalogService } from "./modules/admin/admin-catalog.service.js";
+import { AdminStatsRepository } from "./modules/admin/admin-stats.repository.js";
+import { AdminUsersRepository } from "./modules/admin/admin-users.repository.js";
+import { AdminUsersService } from "./modules/admin/admin-users.service.js";
+import { MediaService } from "./modules/admin/media.service.js";
 import { authenticate } from "./modules/auth/auth.middleware.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { AuthService } from "./modules/auth/auth.service.js";
@@ -73,6 +80,7 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   const catalog = new CatalogService(new CatalogRepository(db));
   const favourites = new FavouritesService(new FavouritesRepository(db), catalog);
   const playlists = new PlaylistsService(new PlaylistsRepository(db), catalog);
+  const media = new MediaService([config.mediaPath, bundledMediaPath]);
   const requireAuth = authenticate(auth);
 
   app.use(
@@ -88,6 +96,15 @@ export function createApp({ config, db, logger = createLogger(config) }: AppDepe
   app.use(catalogRoutes(catalog));
   app.use(favouritesRoutes({ favourites, requireAuth }));
   app.use(playlistsRoutes({ playlists, requireAuth }));
+  app.use(
+    adminRoutes({
+      requireAuth,
+      media,
+      catalog: new AdminCatalogService(new AdminCatalogRepository(db), media),
+      users: new AdminUsersService(new AdminUsersRepository(db)),
+      stats: new AdminStatsRepository(db),
+    }),
+  );
 
   app.use(notFound);
   app.use(errorHandler);

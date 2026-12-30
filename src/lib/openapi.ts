@@ -2,13 +2,18 @@ import { z } from "zod";
 
 /** One endpoint, described next to the schemas that check it. */
 export interface Operation {
-  method: "get" | "post";
+  method: "get" | "post" | "put" | "patch" | "delete";
+  /** As Express has it: `/admin/songs/:id`. */
   path: string;
   tag: string;
   summary: string;
   /** Needs a bearer token whose account has the email in the body. */
   needsAuth?: true;
+  /** Needs a bearer token of an administrator. */
+  needsAdmin?: true;
   body?: z.ZodType;
+  /** Media types of a body that is a file. */
+  file?: string[];
   query?: z.ZodObject;
   /** Status of the successful answer; 200 when left out. */
   status?: number;
@@ -35,7 +40,8 @@ export const okSchema = z.object({ status: z.literal(true) });
 export function openApiDocument(operations: Operation[], info: { title: string; version: string }) {
   const paths: Record<string, Record<string, unknown>> = {};
   for (const operation of operations) {
-    paths[operation.path] = { ...paths[operation.path], [operation.method]: describe(operation) };
+    const path = documentedPath(operation.path);
+    paths[path] = { ...paths[path], [operation.method]: describe(operation) };
   }
   return {
     openapi: "3.1.0",
@@ -48,22 +54,37 @@ export function openApiDocument(operations: Operation[], info: { title: string; 
   };
 }
 
-function describe({ path, tag, summary, needsAuth, body, query, unlimited, ...rest }: Operation) {
+/** `/admin/songs/:id` the way OpenAPI writes it: `/admin/songs/{id}`. */
+export function documentedPath(path: string): string {
+  return path.replaceAll(/:(\w+)/g, "{$1}");
+}
+
+function describe(operation: Operation) {
+  const { method, path, tag, summary, needsAdmin, body, file, query, unlimited, ...rest } =
+    operation;
+  const needsAuth = operation.needsAuth || needsAdmin;
+  const pathNames = [...path.matchAll(/:(\w+)/g)].map(([, name]) => name as string);
+  const parameters = [...pathNames.map(pathParameter), ...(query ? queryParameters(query) : [])];
   const errors: Record<string, string> = { default: "Any other failure", ...rest.errors };
   if (!unlimited) errors[429] ??= "Too many requests from this address";
   if (query) errors[400] = "The query is not valid";
   if (body) errors[400] = "The body is not valid";
   if (needsAuth) {
     errors[401] ??= "The token is missing, wrong or expired";
-    if (body) errors[403] ??= "The token belongs to another account";
+    if (needsAdmin) errors[403] ??= "The account is not an administrator";
+    else if (body) errors[403] ??= "The token belongs to another account";
   }
   return {
-    operationId: path.slice(1),
+    // The app's own paths are unique without the method.
+    operationId: needsAdmin ? `${method}${path.replaceAll(/\W+/g, "_")}` : path.slice(1),
     tags: [tag],
     summary,
     ...(needsAuth && { security: [{ bearer: [] }] }),
-    ...(query && { parameters: queryParameters(query) }),
+    ...(parameters.length > 0 && { parameters }),
     ...(body && { requestBody: { required: true, content: json(jsonSchema(body, "input")) } }),
+    ...(file && {
+      requestBody: { required: true, content: Object.fromEntries(file.map((type) => [type, {}])) },
+    }),
     responses: {
       [rest.status ?? 200]: {
         description: "Success",
@@ -77,6 +98,10 @@ function describe({ path, tag, summary, needsAuth, body, query, unlimited, ...re
       ),
     },
   };
+}
+
+function pathParameter(name: string) {
+  return { name, in: "path", required: true, schema: { type: "string" } };
 }
 
 function queryParameters(query: z.ZodObject) {
